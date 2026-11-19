@@ -3,6 +3,7 @@ import helmet from 'helmet';
 
 import config from './config.js';
 import healthRouter from './routes/health.js';
+import catalogRouter from './routes/catalog.js';
 import { notFound, errorHandler } from './middleware/errors.js';
 
 export function createApp() {
@@ -17,6 +18,7 @@ export function createApp() {
   app.use(express.json({ limit: '100kb' }));
 
   app.use('/api/health', healthRouter);
+  app.use('/api', catalogRouter);
 
   // Development only: lets us test the error handler. It does not exist in production.
   if (!config.isProduction) {
