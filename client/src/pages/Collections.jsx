@@ -1,7 +1,10 @@
 import CollectionPanels from '@/components/home/CollectionPanels';
+import { ErrorNotice, ProductGridSkeleton } from '@/components/ui/Status';
+import useApi from '@/lib/useApi';
 import useDocumentTitle from '@/lib/useDocumentTitle';
 
 export default function Collections() {
+  const { data, error, retry } = useApi('/api/collections');
   useDocumentTitle('Collections');
 
   return (
@@ -18,7 +21,16 @@ export default function Collections() {
       </header>
 
       <div className="mt-12">
-        <CollectionPanels />
+        {error ? (
+          <ErrorNotice error={error} onRetry={retry} />
+        ) : data ? (
+          <CollectionPanels collections={data} />
+        ) : (
+          <ProductGridSkeleton
+            count={3}
+            className="grid grid-cols-3 gap-4 md:gap-6"
+          />
+        )}
       </div>
     </main>
   );

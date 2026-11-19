@@ -1,23 +1,23 @@
 import { Link } from 'react-router-dom';
 import ImageFrame from '@/components/ui/ImageFrame';
-import { getCollections } from '@/lib/collections';
 
 /*
-  The three collections as tall panels. Shared by the homepage and /collections.
+  The collections as tall panels. Shared by the homepage and /collections;
+  the page that uses it fetches `collections` from the API.
   Phones: a swipeable snapping row (three 2:3 panels stacked would be 1700px of scrolling).
   Tablet and up: three columns.
 */
-export default function CollectionPanels() {
+export default function CollectionPanels({ collections }) {
   return (
     <ul className="-mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 scrollbar-none md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden">
-      {getCollections().map((collection) => (
+      {collections.map((collection) => (
         <li
           key={collection.slug}
           className="w-[72%] shrink-0 snap-start md:w-auto"
         >
           <Link to={`/collections/${collection.slug}`} className="group block">
             <ImageFrame
-              src={collection.image}
+              src={collection.imageUrl}
               alt=""
               label={collection.name}
               ratio="aspect-[2/3]"

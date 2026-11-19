@@ -32,6 +32,7 @@ test('lists products with pagination, and clamps a page that is too high', () =>
   assert.equal(first.total, 20);
   assert.equal(first.items.length, 12);
   assert.equal(first.pageCount, 2);
+  assert.equal(first.items[0].variants.length, 10);
   assert.equal(list(db, { page: '2' }).items.length, 8);
   assert.equal(list(db, { page: '99' }).page, 2);
 });

@@ -90,7 +90,9 @@ function narrow(f) {
 /* ---------- rows → API objects ---------- */
 
 // Adds colors, sizes and images (2 queries for the whole page, not 2 per product).
-function toProducts(db, rows, withVariants = false) {
+// Adds colors, sizes, variants and images (2 queries for the whole page, not 2 per product).
+// shortcut: every product carries its variants (~10 rows each); trim if pages get large.
+function toProducts(db, rows) {
   if (rows.length === 0) return [];
   const ids = rows.map((row) => row.id);
 
@@ -116,7 +118,7 @@ function toProducts(db, rows, withVariants = false) {
 
   return rows.map((row) => {
     const mine = variants.get(row.id) ?? [];
-    const product = {
+    return {
       id: row.id,
       slug: row.slug,
       name: row.name,
@@ -135,16 +137,13 @@ function toProducts(db, rows, withVariants = false) {
         ).values(),
       ],
       images: (images.get(row.id) ?? []).map((image) => image.url),
-    };
-    if (withVariants) {
-      product.variants = mine.map(({ id, color, size, stock }) => ({
+      variants: mine.map(({ id, color, size, stock }) => ({
         id,
         color,
         size,
         stock,
-      }));
-    }
-    return product;
+      })),
+    };
   });
 }
 
@@ -226,10 +225,7 @@ export function getProduct(db, slug) {
     )
     .all(row.id, row.department, row.category_id);
 
-  return {
-    ...toProducts(db, [row], true)[0],
-    related: toProducts(db, related),
-  };
+  return { ...toProducts(db, [row])[0], related: toProducts(db, related) };
 }
 
 export function listCategories(db) {

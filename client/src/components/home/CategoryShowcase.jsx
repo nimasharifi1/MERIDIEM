@@ -3,14 +3,16 @@ import { Link } from 'react-router-dom';
 
 import ProductCard from '@/components/shop/ProductCard';
 import TextLink from '@/components/ui/TextLink';
-import { products, CATEGORIES } from '@/data/products';
-
-const options = ['All', ...CATEGORIES];
+import { ErrorNotice, ProductGridSkeleton } from '@/components/ui/Status';
+import useApi from '@/lib/useApi';
 
 /*
   Category rail + four products, as in the reference.
   Desktop: the rail is a vertical list on the left.
   Mobile: the rail becomes a horizontal scrolling row above the products.
+
+  The category names come from the API's facets, so the rail always matches
+  what is really in the catalog.
 
   Overflow note: grid-cols-1 means minmax(0, 1fr), and min-w-0 lets each grid
   item shrink below its content width. Without both, the scrolling tab row
@@ -18,10 +20,12 @@ const options = ['All', ...CATEGORIES];
 */
 export default function CategoryShowcase() {
   const [active, setActive] = useState('All');
+  const query =
+    active === 'All' ? '' : `?category=${encodeURIComponent(active)}`;
+  const { data, error, retry } = useApi(`/api/products${query}`);
 
-  const visible = products
-    .filter((product) => active === 'All' || product.category === active)
-    .slice(0, 4);
+  const options = ['All', ...(data?.facets.categories ?? [])];
+  const visible = data?.items.slice(0, 4) ?? [];
 
   return (
     <section
@@ -65,7 +69,14 @@ export default function CategoryShowcase() {
         </div>
 
         <div className="min-w-0 lg:col-span-9">
-          {visible.length > 0 ? (
+          {error ? (
+            <ErrorNotice error={error} onRetry={retry} />
+          ) : !data ? (
+            <ProductGridSkeleton
+              count={4}
+              className="grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4 lg:gap-x-6"
+            />
+          ) : visible.length > 0 ? (
             <div className="grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4 lg:gap-x-6">
               {visible.map((product) => (
                 <ProductCard key={product.id} product={product} />

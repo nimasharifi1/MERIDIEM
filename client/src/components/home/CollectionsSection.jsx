@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import TextLink from '@/components/ui/TextLink';
 import CollectionPanels from '@/components/home/CollectionPanels';
 
-export default function CollectionsSection() {
+export default function CollectionsSection({ collections }) {
   return (
     <section
       aria-labelledby="collections-heading"
@@ -25,7 +25,7 @@ export default function CollectionsSection() {
       </div>
 
       <div className="mt-12">
-        <CollectionPanels />
+        <CollectionPanels collections={collections} />
       </div>
     </section>
   );

@@ -2,19 +2,34 @@ import { Link, useParams } from 'react-router-dom';
 
 import ProductCard from '@/components/shop/ProductCard';
 import TextLink from '@/components/ui/TextLink';
+import { ErrorNotice, PageSkeleton } from '@/components/ui/Status';
 import NotFound from '@/pages/NotFound';
+import useApi from '@/lib/useApi';
 import useDocumentTitle from '@/lib/useDocumentTitle';
-import { getCollection, getCollections } from '@/lib/collections';
 
 export default function Collection() {
   const { slug } = useParams();
-  const collection = getCollection(slug);
+  const {
+    data: collection,
+    error,
+    loading,
+    retry,
+  } = useApi(`/api/collections/${encodeURIComponent(slug)}`);
+  const all = useApi('/api/collections'); // only for the "Also" links at the bottom
 
-  useDocumentTitle(collection?.name);
+  useDocumentTitle(loading ? null : collection?.name);
 
-  if (!collection) return <NotFound />;
+  if (error?.status === 404) return <NotFound />;
+  if (error) {
+    return (
+      <main className="container-page section-y">
+        <ErrorNotice error={error} onRetry={retry} />
+      </main>
+    );
+  }
+  if (loading || !collection) return <PageSkeleton />;
 
-  const others = getCollections().filter(
+  const others = (all.data ?? []).filter(
     (item) => item.slug !== collection.slug,
   );
 
@@ -39,17 +54,23 @@ export default function Collection() {
         ))}
       </div>
 
-      <nav
-        aria-label="Other collections"
-        className="mt-24 flex flex-wrap items-center gap-x-8 gap-y-4 border-t border-stone pt-8"
-      >
-        <span className="type-label text-umber">Also</span>
-        {others.map((item) => (
-          <TextLink key={item.slug} as={Link} to={`/collections/${item.slug}`}>
-            {item.name}
-          </TextLink>
-        ))}
-      </nav>
+      {others.length > 0 && (
+        <nav
+          aria-label="Other collections"
+          className="mt-24 flex flex-wrap items-center gap-x-8 gap-y-4 border-t border-stone pt-8"
+        >
+          <span className="type-label text-umber">Also</span>
+          {others.map((item) => (
+            <TextLink
+              key={item.slug}
+              as={Link}
+              to={`/collections/${item.slug}`}
+            >
+              {item.name}
+            </TextLink>
+          ))}
+        </nav>
+      )}
     </main>
   );
 }

@@ -1,15 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { SlidersHorizontal, X } from 'lucide-react';
 
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
+import { ErrorNotice, ProductGridSkeleton } from '@/components/ui/Status';
 import ProductCard from '@/components/shop/ProductCard';
 import FilterPanel from '@/components/shop/FilterPanel';
 import FilterSheet from '@/components/shop/FilterSheet';
 import Pagination from '@/components/shop/Pagination';
 import NotFound from '@/pages/NotFound';
-import { getCatalog } from '@/lib/catalog';
+import useApi from '@/lib/useApi';
+import useDocumentTitle from '@/lib/useDocumentTitle';
+import { productsPath } from '@/lib/catalog';
 import {
   SORTS,
   PRICE_RANGES,
@@ -27,6 +30,9 @@ const SCOPES = {
 };
 
 const SEGMENTS = ['new', 'women', 'men'];
+
+// Stable empty value for the filter panel while the first request is loading.
+const NO_FACETS = { categories: [], sizes: [], colors: [] };
 
 /*
   One page component serves four routes:
@@ -72,23 +78,26 @@ function SearchForm({ initial, onSubmit }) {
 function Listing({ scope }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const filters = useMemo(() => parseFilters(searchParams), [searchParams]);
-  const { items, total, page, pageCount, facets } = useMemo(
-    () => getCatalog(scope, filters),
-    [scope, filters],
+
+  // The search page waits for a word before asking the API for anything.
+  const awaitingSearch = scope === 'search' && !filters.q;
+  const { data, error, loading, retry } = useApi(
+    awaitingSearch ? null : productsPath(scope, filters),
   );
+  const {
+    items = [],
+    total = 0,
+    page = 1,
+    pageCount = 1,
+    facets = NO_FACETS,
+  } = data ?? {};
 
   const [sheetOpen, setSheetOpen] = useState(false);
   const filterButtonRef = useRef(null);
   const resultsRef = useRef(null);
 
   const { eyebrow, title } = SCOPES[scope];
-
-  useEffect(() => {
-    document.title = `${title} · Meridiem`;
-    return () => {
-      document.title = 'Meridiem';
-    };
-  }, [title]);
+  useDocumentTitle(title);
 
   /* ---------- changing filters = changing the URL ---------- */
 
@@ -154,7 +163,6 @@ function Listing({ scope }) {
     else toggle(chip.key, chip.value);
   }
 
-  const awaitingSearch = scope === 'search' && !filters.q;
   const countLabel = `${total} ${total === 1 ? 'piece' : 'pieces'}`;
 
   const panel = (
@@ -207,7 +215,7 @@ function Listing({ scope }) {
                 Filters{chips.length > 0 && ` (${chips.length})`}
               </button>
               <p role="status" className="text-small text-umber">
-                {countLabel}
+                {data ? countLabel : 'Loading'}
               </p>
             </div>
 
@@ -248,6 +256,7 @@ function Listing({ scope }) {
             <section
               ref={resultsRef}
               aria-label="Products"
+              aria-busy={loading}
               className="min-w-0 scroll-mt-24 lg:col-span-9"
             >
               {chips.length > 0 && (
@@ -277,8 +286,19 @@ function Listing({ scope }) {
                 </ul>
               )}
 
-              {items.length > 0 ? (
-                <div className="grid grid-cols-2 gap-x-4 gap-y-12 md:grid-cols-3 md:gap-x-6 xl:grid-cols-4">
+              {error ? (
+                <ErrorNotice error={error} onRetry={retry} />
+              ) : !data ? (
+                <ProductGridSkeleton count={12} />
+              ) : items.length > 0 ? (
+                // While a new answer loads, the old one stays visible but dimmed.
+                <div
+                  className={[
+                    'grid grid-cols-2 gap-x-4 gap-y-12 md:grid-cols-3 md:gap-x-6 xl:grid-cols-4',
+                    'transition-opacity duration-(--duration-hover) ease-meridiem',
+                    loading ? 'opacity-60' : '',
+                  ].join(' ')}
+                >
                   {items.map((product) => (
                     <ProductCard key={product.id} product={product} />
                   ))}
@@ -299,11 +319,13 @@ function Listing({ scope }) {
                 </div>
               )}
 
-              <Pagination
-                page={page}
-                pageCount={pageCount}
-                onChange={goToPage}
-              />
+              {data && (
+                <Pagination
+                  page={page}
+                  pageCount={pageCount}
+                  onChange={goToPage}
+                />
+              )}
             </section>
           </div>
 
@@ -322,7 +344,7 @@ function Listing({ scope }) {
                   Clear all
                 </button>
                 <Button onClick={() => setSheetOpen(false)}>
-                  Show {countLabel}
+                  {data ? `Show ${countLabel}` : 'Show results'}
                 </Button>
               </>
             }

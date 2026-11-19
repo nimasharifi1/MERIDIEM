@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Heart } from 'lucide-react';
 
@@ -7,23 +7,37 @@ import SizeSelector from '@/components/ui/SizeSelector';
 import ColorSwatches from '@/components/ui/ColorSwatches';
 import QuantityStepper from '@/components/ui/QuantityStepper';
 import Accordion from '@/components/ui/Accordion';
+import { ErrorNotice, PageSkeleton } from '@/components/ui/Status';
 import ProductGallery from '@/components/shop/ProductGallery';
 import ProductCard from '@/components/shop/ProductCard';
 import SizeGuide from '@/components/shop/SizeGuide';
 import StockLine from '@/components/shop/StockLine';
 import NotFound from '@/pages/NotFound';
+import useApi from '@/lib/useApi';
 import useWishlist from '@/lib/useWishlist';
 import useDocumentTitle from '@/lib/useDocumentTitle';
 import useProductSelection from '@/lib/useProductSelection';
-import { getProduct, getRelated } from '@/lib/catalog';
 import { formatPrice } from '@/lib/format';
 import { FREE_SHIPPING_THRESHOLD_CENTS } from '@/config';
 
 export default function Product() {
   const { slug } = useParams();
-  const product = getProduct(slug);
+  const {
+    data: product,
+    error,
+    loading,
+    retry,
+  } = useApi(`/api/products/${encodeURIComponent(slug)}`);
 
-  if (!product) return <NotFound />;
+  if (error?.status === 404) return <NotFound />;
+  if (error) {
+    return (
+      <main className="container-page section-y">
+        <ErrorNotice error={error} onRetry={retry} />
+      </main>
+    );
+  }
+  if (loading || !product) return <PageSkeleton />;
 
   // key: moving to another product (for example from "You may also like")
   // starts with a fresh selection.
@@ -35,8 +49,6 @@ function ProductView({ product }) {
   const [guideOpen, setGuideOpen] = useState(false);
   const [saved, toggleSaved] = useWishlist(product.id);
   const guideButtonRef = useRef(null);
-
-  const related = useMemo(() => getRelated(product), [product]);
 
   useDocumentTitle(product.name);
 
@@ -197,7 +209,7 @@ function ProductView({ product }) {
         </div>
       </div>
 
-      {/* Related products */}
+      {/* Related products (sent with the product by the API) */}
       <section
         aria-labelledby="related-heading"
         className="mt-24 border-t border-stone pt-16"
@@ -206,7 +218,7 @@ function ProductView({ product }) {
           You may also like
         </h2>
         <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-12 md:grid-cols-4 md:gap-x-6">
-          {related.map((item) => (
+          {product.related.map((item) => (
             <ProductCard key={item.id} product={item} />
           ))}
         </div>
