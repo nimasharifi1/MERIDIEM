@@ -1,6 +1,15 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 // Reads and validates environment variables ONCE, at startup.
 // Every other file imports this object instead of touching process.env,
 // so there is one place to see which settings exist.
+
+// The server/ folder (this file is server/src/config.js).
+const serverRoot = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '..',
+);
 
 function fail(message) {
   console.error(`\nConfiguration error: ${message}\n`);
@@ -33,6 +42,11 @@ function readSessionSecret() {
   return secret;
 }
 
+function readDatabasePath() {
+  const raw = process.env.DATABASE_PATH?.trim() || 'data/meridiem.db';
+  return path.isAbsolute(raw) ? raw : path.resolve(serverRoot, raw);
+}
+
 const nodeEnv = process.env.NODE_ENV ?? 'development';
 
 const config = Object.freeze({
@@ -40,6 +54,7 @@ const config = Object.freeze({
   isProduction: nodeEnv === 'production',
   port: readPort(),
   sessionSecret: readSessionSecret(),
+  databasePath: readDatabasePath(),
 });
 
 export default config;

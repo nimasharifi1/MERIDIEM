@@ -1,5 +1,12 @@
 import config from './config.js';
+import db from './db/index.js';
+import { runMigrations } from './db/migrate.js';
 import { createApp } from './app.js';
+
+// Bring the database up to date before accepting requests.
+// This is idempotent: with nothing new to apply, it does nothing.
+const applied = runMigrations(db);
+applied.forEach((name) => console.log(`Applied migration ${name}`));
 
 const app = createApp();
 
@@ -20,11 +27,15 @@ server.on('error', (error) => {
   process.exit(1);
 });
 
-// Close cleanly on Ctrl+C or when a host stops the process. The timer is a
-// safety net so a stuck connection cannot keep the process alive forever.
+// Close cleanly on Ctrl+C or when a host stops the process: stop taking new
+// requests, then close the database so SQLite can finish writing. The timer is
+// a safety net so a stuck connection cannot keep the process alive forever.
 function shutdown(signal) {
   console.log(`\n${signal} received, shutting down.`);
-  server.close(() => process.exit(0));
+  server.close(() => {
+    db.close();
+    process.exit(0);
+  });
   setTimeout(() => process.exit(1), 10_000).unref();
 }
 

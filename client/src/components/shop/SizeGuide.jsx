@@ -46,7 +46,7 @@ export default function SizeGuide({
       </p>
 
       <div className="mt-6 overflow-x-auto">
-        <table className="w-full min-w-[360px] border-collapse text-left text-small">
+        <table className="w-full min-w-90 border-collapse text-left text-small">
           <caption className="sr-only">Size chart in inches</caption>
           <thead>
             <tr className="border-b border-stone">
