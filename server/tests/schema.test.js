@@ -39,7 +39,10 @@ function addVariant(db, { product, color }, size = 'M', stock = 5) {
 
 test('migrations apply once and are idempotent', () => {
   const db = openDatabase(':memory:');
-  assert.deepEqual(runMigrations(db), ['001_initial.sql']);
+  assert.deepEqual(runMigrations(db), [
+    '001_initial.sql',
+    '002_collection_description.sql',
+  ]);
   assert.deepEqual(runMigrations(db), []);
 });
 
