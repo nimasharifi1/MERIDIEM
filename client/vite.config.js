@@ -1,0 +1,25 @@
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
+
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+  resolve: {
+    alias: {
+      // Lets us write: import Button from '@/components/ui/Button'
+      '@': new URL('./src', import.meta.url).pathname.replace(
+        /^\/([A-Za-z]:)/,
+        '$1',
+      ),
+    },
+  },
+  server: {
+    port: 5173,
+    proxy: {
+      // In development the browser talks only to Vite (one origin).
+      // Vite forwards API and image requests to Express (built in Phase 3).
+      '/api': 'http://localhost:3001',
+      '/uploads': 'http://localhost:3001',
+    },
+  },
+});

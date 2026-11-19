@@ -1,0 +1,19 @@
+/* ============================================================
+   COMPONENT-LEVEL UTILITIES
+   Patterns that are awkward to express as a Tailwind class list.
+   ============================================================ */
+
+/* Text link whose underline draws in from left to right on hover/focus. */
+@utility link-draw {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0% 1px;
+  padding-bottom: 4px;
+  transition: background-size var(--duration-hover) var(--ease-meridiem);
+
+  &:hover,
+  &:focus-visible {
+    background-size: 100% 1px;
+  }
+}
