@@ -10,12 +10,19 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiGet(path, signal) {
+async function request(method, path, { body, signal } = {}) {
   let response;
   try {
     response = await fetch(path, {
+      method,
       signal,
-      headers: { Accept: 'application/json' },
+      headers: {
+        Accept: 'application/json',
+        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        // The server requires this on anything that changes data (CSRF defense).
+        ...(method !== 'GET' ? { 'X-Requested-With': 'meridiem' } : {}),
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch (error) {
     if (error.name === 'AbortError') throw error;
@@ -26,15 +33,17 @@ export async function apiGet(path, signal) {
     );
   }
 
+  if (response.status === 204) return null; // success with no body, for example logout
+
   // An aborted request can fail while the body is still being read: let that
   // propagate instead of treating it as an empty answer.
-  const body = await response.json().catch((error) => {
+  const data = await response.json().catch((error) => {
     if (error.name === 'AbortError') throw error;
     return null;
   });
 
   if (!response.ok) {
-    const info = body?.error;
+    const info = data?.error;
     throw new ApiError(
       response.status,
       info?.code ?? 'error',
@@ -42,12 +51,17 @@ export async function apiGet(path, signal) {
       info?.fields,
     );
   }
-  if (body === null) {
+  if (data === null) {
     throw new ApiError(
       response.status,
       'bad_response',
       'The server sent an unreadable answer.',
     );
   }
-  return body;
+  return data;
 }
+
+export const apiGet = (path, signal) => request('GET', path, { signal });
+
+// method: 'POST' | 'PATCH' | 'PUT' | 'DELETE'
+export const apiSend = (method, path, body) => request(method, path, { body });
