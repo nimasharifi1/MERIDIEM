@@ -13,6 +13,7 @@
     "db:inspect": "node --env-file=../.env src/db/inspect.js",
     "seed": "node --env-file=../.env src/db/seed/seed-cli.js",
     "seed:reset": "node --env-file=../.env src/db/seed/seed-cli.js --reset",
+    "admin:create": "node --env-file=../.env src/db/create-admin.js",
     "test": "node --test"
   },
   "dependencies": {
