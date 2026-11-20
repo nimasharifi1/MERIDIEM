@@ -1,12 +1,17 @@
 import config from './config.js';
 import db from './db/index.js';
 import { runMigrations } from './db/migrate.js';
+import { deleteExpiredSessions } from './services/sessions.js';
 import { createApp } from './app.js';
 
 // Bring the database up to date before accepting requests.
 // This is idempotent: with nothing new to apply, it does nothing.
 const applied = runMigrations(db);
 applied.forEach((name) => console.log(`Applied migration ${name}`));
+
+// Expired sessions are already ignored; this only keeps the table small.
+// shortcut: runs at startup only; add a daily timer if the server stays up for weeks.
+deleteExpiredSessions(db);
 
 const app = createApp();
 

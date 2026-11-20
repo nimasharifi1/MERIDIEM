@@ -2,8 +2,12 @@ import express from 'express';
 import helmet from 'helmet';
 
 import config from './config.js';
+import db from './db/index.js';
 import healthRouter from './routes/health.js';
 import catalogRouter from './routes/catalog.js';
+import { createAuthRouter } from './routes/auth.js';
+import { createAuth } from './middleware/auth.js';
+import { csrfGuard } from './middleware/csrf.js';
 import { notFound, errorHandler } from './middleware/errors.js';
 
 export function createApp() {
@@ -17,7 +21,16 @@ export function createApp() {
   // Parse JSON bodies, and refuse anything over 100 KB.
   app.use(express.json({ limit: '100kb' }));
 
+  // Every request that changes something needs our custom header (CSRF defense),
+  // then the session cookie is turned into req.user (or null).
+  app.use(csrfGuard);
+  app.use(createAuth(db).loadUser);
+
   app.use('/api/health', healthRouter);
+  app.use(
+    '/api/auth',
+    createAuthRouter({ db, secureCookie: config.isProduction }),
+  );
   app.use('/api', catalogRouter);
 
   // Development only: lets us test the error handler. It does not exist in production.
