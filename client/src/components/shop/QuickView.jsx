@@ -22,18 +22,15 @@ export default function QuickView({ open, onClose, product, returnFocusRef }) {
     >
       {/* key: a different product starts with a fresh selection. */}
       {product && (
-        <QuickViewBody
-          key={product.slug}
-          product={product}
-          onNavigate={onClose}
-        />
+        <QuickViewBody key={product.slug} product={product} onClose={onClose} />
       )}
     </Modal>
   );
 }
 
-function QuickViewBody({ product, onNavigate }) {
-  const selection = useProductSelection(product);
+function QuickViewBody({ product, onClose }) {
+  // After a successful add, quick view closes and the bag drawer opens.
+  const selection = useProductSelection(product, { onAdded: onClose });
   const departmentLabel = product.department === 'women' ? 'Women' : 'Men';
 
   return (
@@ -97,27 +94,23 @@ function QuickViewBody({ product, onNavigate }) {
             onChange={selection.chooseQuantity}
             max={selection.maxQuantity}
           />
-          <Button className="flex-1" onClick={selection.addToBag}>
+          <Button
+            className="flex-1"
+            loading={selection.adding}
+            onClick={selection.addToBag}
+          >
             Add to bag
           </Button>
         </div>
 
-        {selection.notice && (
-          <p
-            role="status"
-            className="mt-4 border border-stone p-4 text-small text-umber"
-          >
-            <span className="type-label block text-ink">Development note</span>
-            <span className="mt-2 block">{selection.notice}</span>
+        {selection.error && (
+          <p role="alert" className="mt-4 text-small text-error">
+            {selection.error}
           </p>
         )}
 
         <div className="mt-6">
-          <TextLink
-            as={Link}
-            to={`/product/${product.slug}`}
-            onClick={onNavigate}
-          >
+          <TextLink as={Link} to={`/product/${product.slug}`} onClick={onClose}>
             View full details
           </TextLink>
         </div>

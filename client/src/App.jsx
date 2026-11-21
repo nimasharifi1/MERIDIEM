@@ -7,6 +7,7 @@ import RequireAuth from '@/components/auth/RequireAuth';
 import Home from '@/pages/Home';
 import Shop from '@/pages/Shop';
 import Product from '@/pages/Product';
+import Cart from '@/pages/Cart';
 import Collections from '@/pages/Collections';
 import Collection from '@/pages/Collection';
 import Auth from '@/pages/Auth';
@@ -27,6 +28,7 @@ export default function App() {
             <Route path="/shop/:segment" element={<Shop />} />
             <Route path="/search" element={<Shop scope="search" />} />
             <Route path="/product/:slug" element={<Product />} />
+            <Route path="/cart" element={<Cart />} />
             <Route path="/collections" element={<Collections />} />
             <Route path="/collections/:slug" element={<Collection />} />
             <Route path="/login" element={<Auth mode="login" />} />

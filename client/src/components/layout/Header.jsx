@@ -5,20 +5,19 @@ import { Menu, Search, ShoppingBag, User } from 'lucide-react';
 import IconButton from '@/components/ui/IconButton';
 import Wordmark from '@/components/layout/Wordmark';
 import MobileMenu from '@/components/layout/MobileMenu';
+import { useCart } from '@/context/cart';
 import { NAV_LINKS } from '@/config';
 
 export default function Header() {
   const menuButtonRef = useRef(null);
   const { pathname } = useLocation();
+  const { itemCount, openDrawer, bagButtonRef } = useCart();
 
   // Instead of a true/false flag, remember WHICH page the menu was opened on.
   // The menu is open only while we are still on that page, so navigating
   // anywhere closes it automatically. No effect is needed.
   const [menuOpenedOn, setMenuOpenedOn] = useState(null);
   const menuOpen = menuOpenedOn === pathname;
-
-  // Number of items in the bag. Wired to the real cart in Phase 5.
-  const bagCount = 0;
 
   return (
     <header className="sticky top-0 z-40 border-b border-stone bg-ivory">
@@ -83,17 +82,22 @@ export default function Header() {
             <User size={20} strokeWidth={1.5} />
           </IconButton>
           <IconButton
-            as={Link}
-            to="/cart"
-            label={bagCount > 0 ? `Bag, ${bagCount} items` : 'Bag'}
+            ref={bagButtonRef}
+            label={
+              itemCount > 0
+                ? `Bag, ${itemCount} ${itemCount === 1 ? 'item' : 'items'}`
+                : 'Bag'
+            }
+            aria-haspopup="dialog"
+            onClick={openDrawer}
           >
             <ShoppingBag size={20} strokeWidth={1.5} />
-            {bagCount > 0 && (
+            {itemCount > 0 && (
               <span
                 aria-hidden="true"
                 className="absolute right-0.5 top-0.5 flex size-4 items-center justify-center rounded-full bg-ink text-[0.625rem] leading-none text-ivory"
               >
-                {bagCount}
+                {itemCount}
               </span>
             )}
           </IconButton>

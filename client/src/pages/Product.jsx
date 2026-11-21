@@ -170,10 +170,20 @@ function ProductView({ product }) {
               onChange={selection.chooseQuantity}
               max={selection.maxQuantity}
             />
-            <Button className="flex-1" onClick={selection.addToBag}>
+            <Button
+              className="flex-1"
+              loading={selection.adding}
+              onClick={selection.addToBag}
+            >
               Add to bag
             </Button>
           </div>
+
+          {selection.error && (
+            <p role="alert" className="mt-4 text-small text-error">
+              {selection.error}
+            </p>
+          )}
 
           <Button
             variant="secondary"
@@ -190,18 +200,6 @@ function ProductView({ product }) {
             />
             {saved ? 'Saved to wishlist' : 'Save to wishlist'}
           </Button>
-
-          {selection.notice && (
-            <p
-              role="status"
-              className="mt-4 border border-stone p-4 text-small text-umber"
-            >
-              <span className="type-label block text-ink">
-                Development note
-              </span>
-              <span className="mt-2 block">{selection.notice}</span>
-            </p>
-          )}
 
           <div className="mt-10">
             <Accordion items={details} />
