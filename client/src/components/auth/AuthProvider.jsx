@@ -51,9 +51,12 @@ export default function AuthProvider({ children }) {
     setState({ ready: true, user: null });
   }, []);
 
+  // For when the server returned a changed user (for example a new name).
+  const updateUser = useCallback((user) => setState({ ready: true, user }), []);
+
   const value = useMemo(
-    () => ({ ...state, login, register, logout }),
-    [state, login, register, logout],
+    () => ({ ...state, login, register, logout, updateUser }),
+    [state, login, register, logout, updateUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

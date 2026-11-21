@@ -1,10 +1,22 @@
 import { useState } from 'react';
 
 import Button from '@/components/ui/Button';
+import ProfileForm from '@/components/account/ProfileForm';
+import PasswordForm from '@/components/account/PasswordForm';
+import AddressBook from '@/components/account/AddressBook';
 import { useAuth } from '@/context/auth';
 import useDocumentTitle from '@/lib/useDocumentTitle';
 
-// Task 5 grows this into the full account area (profile, password, addresses).
+function Section({ title, children }) {
+  return (
+    <section aria-label={title} className="mt-16 border-t border-stone pt-8">
+      <h2 className="font-display text-h3">{title}</h2>
+      <div className="mt-6 max-w-160">{children}</div>
+    </section>
+  );
+}
+
+// Orders and the wishlist get their own sections here in Phase 5.
 export default function Account() {
   const { user, logout } = useAuth();
   const [error, setError] = useState('');
@@ -25,22 +37,32 @@ export default function Account() {
 
   return (
     <main className="container-page pb-24 pt-12 md:pt-16">
-      <p className="type-label text-umber">Account</p>
-      <h1 className="mt-4 font-display text-h1 font-light">
-        Hello, {user.name}.
-      </h1>
-      <p className="mt-4 text-body text-umber">{user.email}</p>
-
-      <div className="mt-12 max-w-[440px]">
-        {error && (
-          <p role="alert" className="mb-4 text-small text-error">
-            {error}
-          </p>
-        )}
+      <div className="flex flex-wrap items-end justify-between gap-6">
+        <div>
+          <p className="type-label text-umber">Account</p>
+          <h1 className="mt-4 font-display text-h1 font-light">
+            Hello, {user.name}.
+          </h1>
+        </div>
         <Button variant="secondary" loading={pending} onClick={handleLogout}>
           Sign out
         </Button>
       </div>
+      {error && (
+        <p role="alert" className="mt-4 text-small text-error">
+          {error}
+        </p>
+      )}
+
+      <Section title="Profile">
+        <ProfileForm />
+      </Section>
+      <Section title="Password">
+        <PasswordForm />
+      </Section>
+      <Section title="Saved addresses">
+        <AddressBook />
+      </Section>
     </main>
   );
 }

@@ -39,6 +39,15 @@ export function deleteSession(db, token) {
   }
 }
 
+// Ends every session of a user except the one making the request
+// (used after a password change).
+export function deleteOtherSessions(db, userId, keepToken) {
+  db.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?').run(
+    userId,
+    hash(String(keepToken)),
+  );
+}
+
 // Housekeeping: expired rows are already ignored above, this only keeps the table small.
 export function deleteExpiredSessions(db) {
   return db

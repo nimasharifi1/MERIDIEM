@@ -1,12 +1,12 @@
 import { Router } from 'express';
-import rateLimit from 'express-rate-limit';
 
-import { HttpError } from '../utils/httpError.js';
+import { limiter } from '../middleware/rateLimit.js';
 import { parse } from '../utils/validate.js';
 import { SESSION_COOKIE, parseCookies } from '../utils/cookies.js';
 import { loginBody, registerBody } from '../schemas/auth.js';
 import { registerUser, authenticate } from '../services/users.js';
 import { createSession, deleteSession } from '../services/sessions.js';
+import { CART_COOKIE, mergeGuestCart } from '../services/cart.js';
 
 const MINUTE = 60_000;
 
@@ -18,33 +18,17 @@ const MINUTE = 60_000;
 export function createAuthRouter({ db, secureCookie, limits = {} }) {
   const router = Router();
 
-  // Per-IP, in memory: a restart resets the counters.
-  // shortcut: behind a proxy this needs `trust proxy`, set up in Phase 7.
-  const limiter = (limit, windowMs) =>
-    rateLimit({
-      windowMs,
-      limit,
-      standardHeaders: 'draft-7',
-      legacyHeaders: false,
-      handler: (req, res, next) =>
-        next(
-          new HttpError(
-            429,
-            'rate_limited',
-            'Too many attempts. Please wait a few minutes and try again.',
-          ),
-        ),
-    });
-
   const cookieOptions = {
     httpOnly: true,
     sameSite: 'lax',
     secure: secureCookie,
     path: '/',
   };
-  const tokenOf = (req) => parseCookies(req.headers.cookie)[SESSION_COOKIE];
+  const cookiesOf = (req) => parseCookies(req.headers.cookie);
+  const tokenOf = (req) => cookiesOf(req)[SESSION_COOKIE];
 
-  // Replaces any session the browser already had, then sets the cookie.
+  // Replaces any session the browser already had, sets the cookie, and moves a
+  // guest's bag (if there is one) into the user's own cart.
   function startSession(req, res, user) {
     deleteSession(db, tokenOf(req));
     const { token, expiresAt } = createSession(db, user.id);
@@ -52,13 +36,13 @@ export function createAuthRouter({ db, secureCookie, limits = {} }) {
       ...cookieOptions,
       expires: new Date(expiresAt),
     });
-  }
 
-  // Nothing here may be cached: it is personal data.
-  router.use((req, res, next) => {
-    res.set('Cache-Control', 'no-store');
-    next();
-  });
+    const guestToken = cookiesOf(req)[CART_COOKIE];
+    if (guestToken) {
+      mergeGuestCart(db, user.id, guestToken);
+      res.clearCookie(CART_COOKIE, cookieOptions);
+    }
+  }
 
   router.post(
     '/register',
