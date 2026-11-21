@@ -8,9 +8,13 @@ import catalogRouter from './routes/catalog.js';
 import { createAuthRouter } from './routes/auth.js';
 import { createAccountRouter } from './routes/account.js';
 import { createCartRouter } from './routes/cart.js';
+import { createWishlistRouter } from './routes/wishlist.js';
+import { createCheckoutRouter } from './routes/checkout.js';
+import { createOrdersRouter } from './routes/orders.js';
 import { createAuth } from './middleware/auth.js';
 import { csrfGuard } from './middleware/csrf.js';
 import { notFound, errorHandler } from './middleware/errors.js';
+import { simulatedPayments } from './services/payments/simulated.js';
 
 // Personal data must never be stored by a browser cache or a shared proxy.
 const noStore = (req, res, next) => {
@@ -21,6 +25,11 @@ const noStore = (req, res, next) => {
 export function createApp() {
   const app = express();
   const auth = createAuth(db);
+
+  // The only payment provider that exists is a development simulation, so in
+  // production there is none: checkout answers "payments unavailable" until a
+  // real provider is integrated and tested.
+  const payments = config.isProduction ? null : simulatedPayments;
 
   // Security headers (X-Content-Type-Options, frame protection, and more).
   // We revisit the Content-Security-Policy in Phase 7, when Express also
@@ -35,7 +44,17 @@ export function createApp() {
   app.use(csrfGuard);
   app.use(auth.loadUser);
 
-  app.use(['/api/auth', '/api/account', '/api/cart'], noStore);
+  app.use(
+    [
+      '/api/auth',
+      '/api/account',
+      '/api/cart',
+      '/api/wishlist',
+      '/api/checkout',
+      '/api/orders',
+    ],
+    noStore,
+  );
 
   app.use('/api/health', healthRouter);
   app.use(
@@ -46,6 +65,12 @@ export function createApp() {
   app.use(
     '/api/cart',
     createCartRouter({ db, secureCookie: config.isProduction }),
+  );
+  app.use('/api/wishlist', auth.requireAuth, createWishlistRouter({ db }));
+  app.use('/api/checkout', createCheckoutRouter({ db, provider: payments }));
+  app.use(
+    '/api/orders',
+    createOrdersRouter({ db, requireAuth: auth.requireAuth }),
   );
   app.use('/api', catalogRouter);
 
