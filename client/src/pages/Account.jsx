@@ -4,19 +4,21 @@ import Button from '@/components/ui/Button';
 import ProfileForm from '@/components/account/ProfileForm';
 import PasswordForm from '@/components/account/PasswordForm';
 import AddressBook from '@/components/account/AddressBook';
+import Wishlist from '@/components/account/Wishlist';
 import { useAuth } from '@/context/auth';
 import useDocumentTitle from '@/lib/useDocumentTitle';
 
-function Section({ title, children }) {
+// `wide` lets a section (the wishlist grid) use the full page width instead of a form-sized column.
+function Section({ title, wide = false, children }) {
   return (
     <section aria-label={title} className="mt-16 border-t border-stone pt-8">
       <h2 className="font-display text-h3">{title}</h2>
-      <div className="mt-6 max-w-160">{children}</div>
+      <div className={wide ? 'mt-6' : 'mt-6 max-w-160'}>{children}</div>
     </section>
   );
 }
 
-// Orders and the wishlist get their own sections here in Phase 5.
+// Orders get their own section here in Phase 5 Task 5.
 export default function Account() {
   const { user, logout } = useAuth();
   const [error, setError] = useState('');
@@ -54,6 +56,9 @@ export default function Account() {
         </p>
       )}
 
+      <Section title="Wishlist" wide>
+        <Wishlist />
+      </Section>
       <Section title="Profile">
         <ProfileForm />
       </Section>

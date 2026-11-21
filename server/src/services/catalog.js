@@ -92,7 +92,7 @@ function narrow(f) {
 // Adds colors, sizes and images (2 queries for the whole page, not 2 per product).
 // Adds colors, sizes, variants and images (2 queries for the whole page, not 2 per product).
 // shortcut: every product carries its variants (~10 rows each); trim if pages get large.
-function toProducts(db, rows) {
+export function toProducts(db, rows, withVariants = false) {
   if (rows.length === 0) return [];
   const ids = rows.map((row) => row.id);
 
