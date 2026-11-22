@@ -11,6 +11,7 @@ import { createCartRouter } from './routes/cart.js';
 import { createWishlistRouter } from './routes/wishlist.js';
 import { createCheckoutRouter } from './routes/checkout.js';
 import { createOrdersRouter } from './routes/orders.js';
+import { createAdminRouter } from './routes/admin.js';
 import { createAuth } from './middleware/auth.js';
 import { csrfGuard } from './middleware/csrf.js';
 import { notFound, errorHandler } from './middleware/errors.js';
@@ -52,6 +53,7 @@ export function createApp() {
       '/api/wishlist',
       '/api/checkout',
       '/api/orders',
+      '/api/admin',
     ],
     noStore,
   );
@@ -72,6 +74,8 @@ export function createApp() {
     '/api/orders',
     createOrdersRouter({ db, requireAuth: auth.requireAuth }),
   );
+  // The lock for everything admin: the role is checked against the database on every request.
+  app.use('/api/admin', auth.requireAdmin, createAdminRouter({ db }));
   app.use('/api', catalogRouter);
 
   // Development only: lets us test the error handler. It does not exist in production.
