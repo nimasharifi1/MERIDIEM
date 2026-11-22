@@ -25,3 +25,6 @@ server/uploads/*
 npm-debug.log*
 .DS_Store
 Thumbs.db
+
+
+Add-Content .gitignore "server/uploads/"

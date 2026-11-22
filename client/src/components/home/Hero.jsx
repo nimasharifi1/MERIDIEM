@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 
 import Button from '@/components/ui/Button';
-import ImageFrame from '@/components/ui/ImageFrame';
 
 // Drop your campaign photograph at client/public/images/hero.jpg
 const HERO_IMAGE = '/images/hero.jpg';
@@ -10,14 +9,17 @@ export default function Hero() {
   return (
     <section
       aria-labelledby="hero-heading"
-      className="relative isolate flex h-[70vh] min-h-140 max-h-190 items-center text-ivory"
+      className="relative isolate flex h-[70vh] min-h-140 max-h-190 items-center overflow-hidden bg-umber text-ivory"
     >
-      <ImageFrame
+      {/* The section's own color shows if the photo is missing. The text below describes the scene. */}
+      <img
         src={HERO_IMAGE}
-        alt="Campaign photograph"
-        tone="bg-umber"
-        label=""
-        className="absolute inset-0 -z-10"
+        alt=""
+        fetchPriority="high"
+        onError={(event) => {
+          event.currentTarget.hidden = true;
+        }}
+        className="absolute inset-0 -z-10 size-full object-cover"
       />
       {/* Flat scrim (no gradient) so text stays readable on any photograph. */}
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-ink/25" />

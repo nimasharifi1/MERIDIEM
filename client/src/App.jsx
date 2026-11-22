@@ -7,6 +7,9 @@ import RequireAuth from '@/components/auth/RequireAuth';
 import RequireAdmin from '@/components/admin/RequireAdmin';
 import AdminLayout from '@/components/admin/AdminLayout';
 import Dashboard from '@/pages/admin/Dashboard';
+import Products from '@/pages/admin/Products';
+import ProductEdit from '@/pages/admin/ProductEdit';
+import Catalog from '@/pages/admin/Catalog';
 import Home from '@/pages/Home';
 import Shop from '@/pages/Shop';
 import Product from '@/pages/Product';
@@ -30,6 +33,16 @@ export default function App() {
           <Route element={<RequireAdmin />}>
             <Route element={<AdminLayout />}>
               <Route path="/admin" element={<Dashboard />} />
+              <Route path="/admin/products" element={<Products />} />
+              <Route
+                path="/admin/products/new"
+                element={<ProductEdit mode="new" />}
+              />
+              <Route
+                path="/admin/products/:id"
+                element={<ProductEdit mode="edit" />}
+              />
+              <Route path="/admin/catalog" element={<Catalog />} />
               <Route
                 path="/admin/*"
                 element={<Navigate to="/admin" replace />}

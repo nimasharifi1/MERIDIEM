@@ -25,7 +25,7 @@ const COLUMNS = {
 
 const gone = (what) => new HttpError(404, 'not_found', `${what} not found.`);
 
-const slugify = (text) =>
+export const slugify = (text) =>
   text
     .toLowerCase()
     .normalize('NFKD')

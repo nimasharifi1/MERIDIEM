@@ -16,6 +16,7 @@ import { createAuth } from './middleware/auth.js';
 import { csrfGuard } from './middleware/csrf.js';
 import { notFound, errorHandler } from './middleware/errors.js';
 import { simulatedPayments } from './services/payments/simulated.js';
+import { uploadsStatic } from './services/uploads.js';
 
 // Personal data must never be stored by a browser cache or a shared proxy.
 const noStore = (req, res, next) => {
@@ -36,6 +37,9 @@ export function createApp() {
   // We revisit the Content-Security-Policy in Phase 7, when Express also
   // serves the built React app.
   app.use(helmet());
+
+  // Product photos uploaded from the admin. Public on purpose: they are shop images.
+  app.use('/uploads', uploadsStatic());
 
   // Parse JSON bodies, and refuse anything over 100 KB.
   app.use(express.json({ limit: '100kb' }));

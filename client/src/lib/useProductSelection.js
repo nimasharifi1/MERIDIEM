@@ -1,4 +1,7 @@
 import { useState } from 'react';
+
+import { useCart } from '@/context/cart';
+import useAction from '@/lib/useAction';
 import { getStock, isColorInStock } from '@/lib/stock';
 
 export const MAX_PER_ORDER = 10;
@@ -11,10 +14,17 @@ export const MAX_PER_ORDER = 10;
      (derived below, so no effect is needed to clear it)
    - quantity is capped at the stock of the chosen size (and at 10)
 
+  addToBag() sends the chosen variant to the server's cart. On success it calls
+  `onAdded` (quick view uses it to close itself) and opens the bag drawer; on
+  failure `error` holds the server's message ("Only 2 left in this size.").
+
   Create it inside a component that is keyed by product, so a new product
   starts with a fresh selection.
 */
-export default function useProductSelection(product) {
+export default function useProductSelection(product, { onAdded } = {}) {
+  const cart = useCart();
+  const adding = useAction();
+
   const [colorName, setColorName] = useState(() => {
     const found = product.colors.find((color) =>
       isColorInStock(product, color.name),
@@ -24,7 +34,7 @@ export default function useProductSelection(product) {
   const [sizeChoice, setSizeChoice] = useState(null);
   const [quantity, setQuantity] = useState(1);
   const [triedWithoutSize, setTriedWithoutSize] = useState(false);
-  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
 
   const colorOptions = product.colors.map((color) => ({
     value: color.name,
@@ -48,30 +58,39 @@ export default function useProductSelection(product) {
 
   function chooseColor(name) {
     setColorName(name);
-    setNotice('');
+    setError('');
   }
 
   function chooseSize(value) {
     setSizeChoice(value);
-    setNotice('');
+    setError('');
   }
 
   function chooseQuantity(value) {
     setQuantity(value);
-    setNotice('');
+    setError('');
   }
 
   function addToBag() {
     if (!size) {
       setTriedWithoutSize(true);
-      setNotice('');
+      setError('');
       return;
     }
-    // The bag does not exist yet (Phase 5). We only confirm the selection,
-    // and say so on screen, so nothing pretends to work.
-    setNotice(
-      `${product.name} · ${colorName} · size ${size} · quantity ${qty} is ready to add. The bag itself is connected in Phase 5.`,
+
+    const variant = product.variants.find(
+      (v) => v.color === colorName && v.size === size,
     );
+    adding.run(async () => {
+      try {
+        await cart.add(variant.id, qty);
+        setError('');
+        onAdded?.();
+        cart.openDrawer();
+      } catch (caught) {
+        setError(caught.message);
+      }
+    });
   }
 
   return {
@@ -83,7 +102,8 @@ export default function useProductSelection(product) {
     colorOptions,
     sizeOptions,
     triedWithoutSize,
-    notice,
+    error,
+    adding: adding.pending,
     chooseColor,
     chooseSize,
     chooseQuantity,

@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { LayoutDashboard, LogOut, Menu, X } from 'lucide-react';
+import { LayoutDashboard, LogOut, Menu, Package, Tags, X } from 'lucide-react';
 
 import { useAuth } from '@/context/auth';
 
 // Each later task adds its page here.
 const NAV = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/admin/products', label: 'Products', icon: Package },
+  { to: '/admin/catalog', label: 'Catalog', icon: Tags },
 ];
 
 const linkClass = ({ isActive }) =>
