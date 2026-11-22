@@ -17,6 +17,7 @@ import { csrfGuard } from './middleware/csrf.js';
 import { notFound, errorHandler } from './middleware/errors.js';
 import { simulatedPayments } from './services/payments/simulated.js';
 import { uploadsStatic } from './services/uploads.js';
+import { createPublicRouter } from './routes/public.js';
 
 // Personal data must never be stored by a browser cache or a shared proxy.
 const noStore = (req, res, next) => {
@@ -80,6 +81,7 @@ export function createApp() {
   );
   // The lock for everything admin: the role is checked against the database on every request.
   app.use('/api/admin', auth.requireAdmin, createAdminRouter({ db }));
+  app.use('/api', createPublicRouter({ db }));
   app.use('/api', catalogRouter);
 
   // Development only: lets us test the error handler. It does not exist in production.

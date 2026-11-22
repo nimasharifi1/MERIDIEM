@@ -1,27 +1,18 @@
-import { useState } from 'react';
+import { Link } from 'react-router-dom';
+
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
+import { apiSend } from '@/lib/api';
+import useAction from '@/lib/useAction';
 
-const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
-
-/*
-  Real validation now; storage arrives in Phase 3 (POST /api/newsletter, which
-  saves to newsletter_subscribers). Until then the success message says plainly
-  that nothing is saved.
-*/
+/* Saves the address to the server. The server answers the same way for a new and a repeat address. */
 export default function Newsletter() {
-  const [email, setEmail] = useState('');
-  const [error, setError] = useState('');
-  const [done, setDone] = useState(false);
+  const action = useAction();
 
   function handleSubmit(event) {
     event.preventDefault();
-    if (!EMAIL_PATTERN.test(email.trim())) {
-      setError('Enter a valid email address.');
-      return;
-    }
-    setError('');
-    setDone(true);
+    const email = new FormData(event.currentTarget).get('email');
+    action.run(() => apiSend('POST', '/api/newsletter', { email }));
   }
 
   return (
@@ -41,37 +32,44 @@ export default function Newsletter() {
         </div>
 
         <div className="lg:col-span-5 lg:col-start-8">
-          {done ? (
+          {action.done ? (
             <div role="status">
               <p className="font-display text-h3">
                 Thank you. You are on the list.
               </p>
               <p className="mt-3 text-small text-umber">
-                Development note: addresses are not saved yet. Storage is
-                connected in Phase 3.
+                We do not send a confirmation email yet. To leave the list,
+                write to us from the contact page.
               </p>
             </div>
           ) : (
-            <form
-              noValidate
-              onSubmit={handleSubmit}
-              className="flex items-end gap-4"
-            >
-              <Input
-                className="flex-1"
-                label="Email"
-                type="email"
-                name="email"
-                autoComplete="email"
-                placeholder="you@example.com"
-                value={email}
-                error={error}
-                onChange={(event) => {
-                  setEmail(event.target.value);
-                  if (error) setError('');
-                }}
-              />
-              <Button type="submit">Subscribe</Button>
+            <form noValidate onSubmit={handleSubmit}>
+              <div className="flex items-end gap-4">
+                <Input
+                  className="flex-1"
+                  label="Email"
+                  type="email"
+                  name="email"
+                  autoComplete="email"
+                  placeholder="you@example.com"
+                  error={action.fields.email}
+                />
+                <Button type="submit" loading={action.pending}>
+                  Subscribe
+                </Button>
+              </div>
+              {action.formError && (
+                <p role="alert" className="mt-3 text-small text-error">
+                  {action.formError}
+                </p>
+              )}
+              <p className="mt-4 text-small text-umber">
+                By subscribing you agree to our{' '}
+                <Link to="/privacy" className="link-draw text-ink">
+                  privacy policy
+                </Link>
+                .
+              </p>
             </form>
           )}
         </div>

@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
   LogOut,
+  Mail,
   Menu,
   Package,
   Percent,
@@ -22,6 +23,7 @@ const NAV = [
   { to: '/admin/catalog', label: 'Catalog', icon: Tags },
   { to: '/admin/customers', label: 'Customers', icon: Users },
   { to: '/admin/discounts', label: 'Discounts', icon: Percent },
+  { to: '/admin/inbox', label: 'Inbox', icon: Mail },
 ];
 const linkClass = ({ isActive }) =>
   `flex items-center gap-3 px-3 py-3 text-body transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink ${

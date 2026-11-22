@@ -1,5 +1,6 @@
 import express, { Router } from 'express';
 
+import { createAdminInboxRouter } from './adminInbox.js';
 import { HttpError } from '../utils/httpError.js';
 import { parse } from '../utils/validate.js';
 import { idParam } from '../schemas/account.js';
@@ -59,6 +60,7 @@ export function createAdminRouter({ db, uploadDir = UPLOAD_DIR }) {
   const router = Router();
   const idOf = (req) => parse(idParam, req.params).id;
   router.use(createAdminSalesRouter({ db }));
+  router.use(createAdminInboxRouter({ db }));
 
   /* ---------- reads ---------- */
 

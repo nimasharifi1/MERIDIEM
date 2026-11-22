@@ -13,6 +13,8 @@ import Catalog from '@/pages/admin/Catalog';
 import Orders from '@/pages/admin/Orders';
 import OrderDetail from '@/pages/admin/OrderDetail';
 import Customers from '@/pages/admin/Customers';
+import Discounts from '@/pages/admin/Discounts';
+import Inbox from '@/pages/admin/Inbox';
 import Home from '@/pages/Home';
 import Shop from '@/pages/Shop';
 import Product from '@/pages/Product';
@@ -23,9 +25,15 @@ import Collections from '@/pages/Collections';
 import Collection from '@/pages/Collection';
 import Auth from '@/pages/Auth';
 import Account from '@/pages/Account';
+import About from '@/pages/About';
+import Contact from '@/pages/Contact';
+import Faq from '@/pages/Faq';
+import Shipping from '@/pages/Shipping';
+import Returns from '@/pages/Returns';
+import Privacy from '@/pages/Privacy';
+import Terms from '@/pages/Terms';
 import DesignSystem from '@/pages/DesignSystem';
 import NotFound from '@/pages/NotFound';
-import Discounts from '@/pages/admin/Discounts';
 
 export default function App() {
   return (
@@ -36,7 +44,6 @@ export default function App() {
           {/* The admin has its own frame: no storefront header, footer or cart. */}
           <Route element={<RequireAdmin />}>
             <Route element={<AdminLayout />}>
-              <Route path="/admin/discounts" element={<Discounts />} />
               <Route path="/admin" element={<Dashboard />} />
               <Route path="/admin/orders" element={<Orders />} />
               <Route
@@ -54,6 +61,8 @@ export default function App() {
               />
               <Route path="/admin/catalog" element={<Catalog />} />
               <Route path="/admin/customers" element={<Customers />} />
+              <Route path="/admin/discounts" element={<Discounts />} />
+              <Route path="/admin/inbox" element={<Inbox />} />
               <Route
                 path="/admin/*"
                 element={<Navigate to="/admin" replace />}
@@ -80,6 +89,15 @@ export default function App() {
             <Route element={<RequireAuth />}>
               <Route path="/account" element={<Account />} />
             </Route>
+
+            {/* Text pages (linked from the footer). */}
+            <Route path="/about" element={<About />} />
+            <Route path="/contact" element={<Contact />} />
+            <Route path="/faq" element={<Faq />} />
+            <Route path="/shipping" element={<Shipping />} />
+            <Route path="/returns" element={<Returns />} />
+            <Route path="/privacy" element={<Privacy />} />
+            <Route path="/terms" element={<Terms />} />
 
             <Route path="/design" element={<DesignSystem />} />
             <Route path="*" element={<NotFound />} />

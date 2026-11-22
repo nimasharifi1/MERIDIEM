@@ -2,6 +2,10 @@
 
 export const BRAND_NAME = 'Meridiem';
 
+// Shown on the contact, privacy and returns pages. Replace with your real address.
+// (.example is a reserved domain: it can never belong to someone else.)
+export const CONTACT_EMAIL = 'hello@meridiem.example';
+
 export const CURRENCY = 'USD';
 
 // Money is always stored and calculated in integer cents.
