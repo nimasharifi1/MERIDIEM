@@ -5,6 +5,7 @@ import {
   LogOut,
   Menu,
   Package,
+  Percent,
   ShoppingBag,
   Tags,
   Users,
@@ -20,8 +21,8 @@ const NAV = [
   { to: '/admin/products', label: 'Products', icon: Package },
   { to: '/admin/catalog', label: 'Catalog', icon: Tags },
   { to: '/admin/customers', label: 'Customers', icon: Users },
+  { to: '/admin/discounts', label: 'Discounts', icon: Percent },
 ];
-
 const linkClass = ({ isActive }) =>
   `flex items-center gap-3 px-3 py-3 text-body transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink ${
     isActive ? 'bg-bone text-ink' : 'text-umber hover:text-ink'

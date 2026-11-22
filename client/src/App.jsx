@@ -25,6 +25,7 @@ import Auth from '@/pages/Auth';
 import Account from '@/pages/Account';
 import DesignSystem from '@/pages/DesignSystem';
 import NotFound from '@/pages/NotFound';
+import Discounts from '@/pages/admin/Discounts';
 
 export default function App() {
   return (
@@ -35,6 +36,7 @@ export default function App() {
           {/* The admin has its own frame: no storefront header, footer or cart. */}
           <Route element={<RequireAdmin />}>
             <Route element={<AdminLayout />}>
+              <Route path="/admin/discounts" element={<Discounts />} />
               <Route path="/admin" element={<Dashboard />} />
               <Route path="/admin/orders" element={<Orders />} />
               <Route
