@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { ErrorNotice, PageSkeleton } from '@/components/ui/Status';
 import { formatPrice } from '@/lib/format';
 import { statusLabel } from '@/lib/orders';
@@ -150,7 +151,12 @@ export default function Dashboard() {
                   className="flex items-center justify-between gap-4 py-3"
                 >
                   <div className="min-w-0">
-                    <p className="text-body">{order.orderNumber}</p>
+                    <Link
+                      to={`/admin/orders/${order.orderNumber}`}
+                      className="link-draw text-body"
+                    >
+                      {order.orderNumber}
+                    </Link>
                     <p className="truncate text-small text-umber">
                       {order.email}
                     </p>
@@ -180,7 +186,12 @@ export default function Dashboard() {
                   className="flex items-center justify-between gap-4 py-3"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-body">{v.productName}</p>
+                    <Link
+                      to={`/admin/products/${v.productId}`}
+                      className="link-draw block truncate text-body"
+                    >
+                      {v.productName}
+                    </Link>
                     <p className="text-small text-umber">
                       {v.color}, {v.size}
                     </p>

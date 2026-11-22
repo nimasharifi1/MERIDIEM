@@ -4,6 +4,7 @@ import { HttpError } from '../utils/httpError.js';
 import { parse } from '../utils/validate.js';
 import { idParam } from '../schemas/account.js';
 import { adminProductQuery } from '../schemas/adminList.js';
+import { createAdminSalesRouter } from './adminSales.js';
 import {
   imageInput,
   productCreate,
@@ -57,6 +58,7 @@ const TAXONOMY = {
 export function createAdminRouter({ db, uploadDir = UPLOAD_DIR }) {
   const router = Router();
   const idOf = (req) => parse(idParam, req.params).id;
+  router.use(createAdminSalesRouter({ db }));
 
   /* ---------- reads ---------- */
 

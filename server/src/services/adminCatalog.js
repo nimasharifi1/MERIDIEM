@@ -4,7 +4,7 @@ import { HttpError } from '../utils/httpError.js';
 export const LOW_STOCK = 5;
 
 // Makes "%" and "_" in a search mean themselves instead of acting as wildcards.
-const like = (text) => `%${text.replace(/[\\%_]/g, '\\$&')}%`;
+export const like = (text) => `%${text.replace(/[\\%_]/g, '\\$&')}%`;
 
 // Written out in full: a sort name from the request picks one of these, it is never pasted into SQL.
 const ORDER = {
