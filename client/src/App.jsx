@@ -1,13 +1,18 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 
 import ScrollToTop from '@/components/layout/ScrollToTop';
 import Layout from '@/components/layout/Layout';
 import AuthProvider from '@/components/auth/AuthProvider';
 import RequireAuth from '@/components/auth/RequireAuth';
+import RequireAdmin from '@/components/admin/RequireAdmin';
+import AdminLayout from '@/components/admin/AdminLayout';
+import Dashboard from '@/pages/admin/Dashboard';
 import Home from '@/pages/Home';
 import Shop from '@/pages/Shop';
 import Product from '@/pages/Product';
 import Cart from '@/pages/Cart';
+import Checkout from '@/pages/Checkout';
+import Order from '@/pages/Order';
 import Collections from '@/pages/Collections';
 import Collection from '@/pages/Collection';
 import Auth from '@/pages/Auth';
@@ -21,7 +26,18 @@ export default function App() {
       <AuthProvider>
         <ScrollToTop />
         <Routes>
-          {/* Every page renders inside the shared header and footer. */}
+          {/* The admin has its own frame: no storefront header, footer or cart. */}
+          <Route element={<RequireAdmin />}>
+            <Route element={<AdminLayout />}>
+              <Route path="/admin" element={<Dashboard />} />
+              <Route
+                path="/admin/*"
+                element={<Navigate to="/admin" replace />}
+              />
+            </Route>
+          </Route>
+
+          {/* Every storefront page renders inside the shared header and footer. */}
           <Route element={<Layout />}>
             <Route path="/" element={<Home />} />
             <Route path="/shop" element={<Shop />} />
@@ -29,6 +45,8 @@ export default function App() {
             <Route path="/search" element={<Shop scope="search" />} />
             <Route path="/product/:slug" element={<Product />} />
             <Route path="/cart" element={<Cart />} />
+            <Route path="/checkout" element={<Checkout />} />
+            <Route path="/order/:orderNumber" element={<Order />} />
             <Route path="/collections" element={<Collections />} />
             <Route path="/collections/:slug" element={<Collection />} />
             <Route path="/login" element={<Auth mode="login" />} />
