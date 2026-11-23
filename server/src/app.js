@@ -1,3 +1,4 @@
+import path from 'node:path';
 import express from 'express';
 import helmet from 'helmet';
 
@@ -11,13 +12,13 @@ import { createCartRouter } from './routes/cart.js';
 import { createWishlistRouter } from './routes/wishlist.js';
 import { createCheckoutRouter } from './routes/checkout.js';
 import { createOrdersRouter } from './routes/orders.js';
+import { createPublicRouter } from './routes/public.js';
 import { createAdminRouter } from './routes/admin.js';
 import { createAuth } from './middleware/auth.js';
 import { csrfGuard } from './middleware/csrf.js';
 import { notFound, errorHandler } from './middleware/errors.js';
 import { simulatedPayments } from './services/payments/simulated.js';
 import { uploadsStatic } from './services/uploads.js';
-import { createPublicRouter } from './routes/public.js';
 
 // Personal data must never be stored by a browser cache or a shared proxy.
 const noStore = (req, res, next) => {
@@ -29,14 +30,19 @@ export function createApp() {
   const app = express();
   const auth = createAuth(db);
 
+  // Behind a host's proxy, req.ip would be the proxy's address and every
+  // visitor would share one rate-limit bucket. 0 (the default) trusts no proxy.
+  app.set('trust proxy', config.trustProxy);
+
   // The only payment provider that exists is a development simulation, so in
   // production there is none: checkout answers "payments unavailable" until a
   // real provider is integrated and tested.
   const payments = config.isProduction ? null : simulatedPayments;
 
-  // Security headers (X-Content-Type-Options, frame protection, and more).
-  // We revisit the Content-Security-Policy in Phase 7, when Express also
-  // serves the built React app.
+  // Security headers. Helmet's default Content-Security-Policy fits this app:
+  // scripts, fonts and images only from our own origin (plus data: images),
+  // inline styles allowed for the colour swatches. Loosen it only if the
+  // browser console names a blocked directive.
   app.use(helmet());
 
   // Product photos uploaded from the admin. Public on purpose: they are shop images.
@@ -84,15 +90,20 @@ export function createApp() {
   app.use('/api', createPublicRouter({ db }));
   app.use('/api', catalogRouter);
 
-  // Development only: lets us test the error handler. It does not exist in production.
-  if (!config.isProduction) {
-    app.get('/api/_dev/crash', () => {
-      throw new Error('Simulated crash');
+  // Order matters: unknown /api routes first.
+  app.use('/api', notFound);
+
+  // Production: Express also serves the built storefront. Any path that is not
+  // /api, /uploads or a file (no dot) gets index.html, so refreshing /shop or
+  // /admin works and React Router takes over.
+  // shortcut: no check that client/dist exists; run `npm run build` before starting.
+  if (config.isProduction) {
+    app.use(express.static(config.clientDist, { index: false, maxAge: '1h' }));
+    app.get(/^\/(?!api\/|uploads\/)[^.]*$/, (req, res) => {
+      res.sendFile(path.join(config.clientDist, 'index.html'));
     });
   }
 
-  // Order matters: unknown /api routes, then the error handler last.
-  app.use('/api', notFound);
   app.use(errorHandler);
 
   return app;

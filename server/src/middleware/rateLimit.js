@@ -2,7 +2,7 @@ import rateLimit from 'express-rate-limit';
 import { HttpError } from '../utils/httpError.js';
 
 // Per-IP, in memory: a restart resets the counters.
-// shortcut: behind a proxy this needs `trust proxy`, set up in Phase 7.
+// Behind a proxy, set TRUST_PROXY so req.ip is the visitor's address, not the proxy's.
 export const limiter = (limit, windowMs) =>
   rateLimit({
     windowMs,

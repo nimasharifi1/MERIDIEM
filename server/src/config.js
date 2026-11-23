@@ -25,21 +25,15 @@ function readPort() {
   return port;
 }
 
-function readSessionSecret() {
-  const secret = process.env.SESSION_SECRET ?? '';
-  if (secret.length < 32) {
-    fail(
-      'SESSION_SECRET is missing or shorter than 32 characters.\n' +
-        "Generate one with: node -e \"console.log(require('crypto').randomBytes(48).toString('hex'))\"\n" +
-        'and put it in your .env file.',
-    );
+// How many reverse proxies sit between the internet and this server.
+// 0 = none (development). Too high lets visitors fake their IP address.
+function readTrustProxy() {
+  const raw = process.env.TRUST_PROXY ?? '0';
+  const hops = Number(raw);
+  if (!Number.isInteger(hops) || hops < 0 || hops > 5) {
+    fail(`TRUST_PROXY must be a whole number from 0 to 5 (got "${raw}").`);
   }
-  if (secret.startsWith('replace-with')) {
-    fail(
-      'SESSION_SECRET is still the placeholder from .env.example. Replace it with a real random value.',
-    );
-  }
-  return secret;
+  return hops;
 }
 
 function readDatabasePath() {
@@ -53,8 +47,10 @@ const config = Object.freeze({
   nodeEnv,
   isProduction: nodeEnv === 'production',
   port: readPort(),
-  sessionSecret: readSessionSecret(),
+  trustProxy: readTrustProxy(),
   databasePath: readDatabasePath(),
+  // The built storefront (npm run build). Express serves it in production only.
+  clientDist: path.resolve(serverRoot, '../client/dist'),
 });
 
 export default config;

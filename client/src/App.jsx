@@ -1,20 +1,10 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { lazy, Suspense } from 'react';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 
 import ScrollToTop from '@/components/layout/ScrollToTop';
 import Layout from '@/components/layout/Layout';
 import AuthProvider from '@/components/auth/AuthProvider';
 import RequireAuth from '@/components/auth/RequireAuth';
-import RequireAdmin from '@/components/admin/RequireAdmin';
-import AdminLayout from '@/components/admin/AdminLayout';
-import Dashboard from '@/pages/admin/Dashboard';
-import Products from '@/pages/admin/Products';
-import ProductEdit from '@/pages/admin/ProductEdit';
-import Catalog from '@/pages/admin/Catalog';
-import Orders from '@/pages/admin/Orders';
-import OrderDetail from '@/pages/admin/OrderDetail';
-import Customers from '@/pages/admin/Customers';
-import Discounts from '@/pages/admin/Discounts';
-import Inbox from '@/pages/admin/Inbox';
 import Home from '@/pages/Home';
 import Shop from '@/pages/Shop';
 import Product from '@/pages/Product';
@@ -35,6 +25,9 @@ import Terms from '@/pages/Terms';
 import DesignSystem from '@/pages/DesignSystem';
 import NotFound from '@/pages/NotFound';
 
+// The admin is a separate chunk: customers never download it.
+const AdminApp = lazy(() => import('@/pages/admin/AdminApp'));
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -42,33 +35,14 @@ export default function App() {
         <ScrollToTop />
         <Routes>
           {/* The admin has its own frame: no storefront header, footer or cart. */}
-          <Route element={<RequireAdmin />}>
-            <Route element={<AdminLayout />}>
-              <Route path="/admin" element={<Dashboard />} />
-              <Route path="/admin/orders" element={<Orders />} />
-              <Route
-                path="/admin/orders/:orderNumber"
-                element={<OrderDetail />}
-              />
-              <Route path="/admin/products" element={<Products />} />
-              <Route
-                path="/admin/products/new"
-                element={<ProductEdit mode="new" />}
-              />
-              <Route
-                path="/admin/products/:id"
-                element={<ProductEdit mode="edit" />}
-              />
-              <Route path="/admin/catalog" element={<Catalog />} />
-              <Route path="/admin/customers" element={<Customers />} />
-              <Route path="/admin/discounts" element={<Discounts />} />
-              <Route path="/admin/inbox" element={<Inbox />} />
-              <Route
-                path="/admin/*"
-                element={<Navigate to="/admin" replace />}
-              />
-            </Route>
-          </Route>
+          <Route
+            path="/admin/*"
+            element={
+              <Suspense fallback={null}>
+                <AdminApp />
+              </Suspense>
+            }
+          />
 
           {/* Every storefront page renders inside the shared header and footer. */}
           <Route element={<Layout />}>

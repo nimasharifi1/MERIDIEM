@@ -113,7 +113,7 @@ test('newsletter: saved lowercase, repeats look the same, bad input and a missin
 });
 
 test('contact: stored as written, validated, and the honeypot saves nothing', async (t) => {
-  const { db, send } = await start(t);
+  const { db, send } = await start(t, { contact: 100 }); // this test sends 7 requests; the limit has its own test below
   const contact = (body) => send('POST', '/api/contact', { body });
   const valid = {
     name: ' Ann Lee ',
