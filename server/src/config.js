@@ -64,6 +64,8 @@ const config = Object.freeze({
   port: readPort(),
   trustProxy: readTrustProxy(),
   paypal: readPaypal(nodeEnv === 'production'),
+  // Demo switch: keeps the labelled payment simulation on in production. No money ever moves.
+  simulatePayments: process.env.ALLOW_PAYMENT_SIMULATION === 'true',
   databasePath: readDatabasePath(),
   // The built storefront (npm run build). Express serves it in production only.
   clientDist: path.resolve(serverRoot, '../client/dist'),

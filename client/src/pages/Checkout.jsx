@@ -1,13 +1,14 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import TextLink from '@/components/ui/TextLink';
+import PayPalButtons from '@/components/checkout/PayPalButtons';
 import { ErrorNotice, PageSkeleton } from '@/components/ui/Status';
 import { useAuth } from '@/context/auth';
 import { useCart } from '@/context/cart';
-import { apiSend } from '@/lib/api';
+import { ApiError, apiSend } from '@/lib/api';
 import { saveOrderToken } from '@/lib/orders';
 import useAction from '@/lib/useAction';
 import useApi from '@/lib/useApi';
@@ -26,8 +27,31 @@ const ADDRESS_FIELDS = [
   ['phone', 'Phone (optional)', 'tel'],
 ];
 
+// Checked in the browser before PayPal opens, so an empty form does not open a window that closes at once.
+// The server validates everything again and stays the authority.
+const REQUIRED = [
+  ['email', 'Enter a valid email address.'],
+  ['fullName', 'Enter a name.'],
+  ['line1', 'Enter an address.'],
+  ['city', 'Enter a city.'],
+  ['postalCode', 'Enter a postal code.'],
+  ['country', 'Enter a country.'],
+];
+
 // Errors after which the useful next step is to look at the bag again.
 const BAG_ERRORS = ['cart_changed', 'invalid_discount', 'empty_cart'];
+
+function readBody(formElement, methodId) {
+  const form = new FormData(formElement);
+  return {
+    email: form.get('email'),
+    ...Object.fromEntries(
+      ADDRESS_FIELDS.map(([name]) => [name, form.get(name) ?? '']),
+    ),
+    deliveryMethodId: methodId,
+    paymentOutcome: form.get('paymentOutcome') ?? 'approved',
+  };
+}
 
 export default function Checkout() {
   const { data, error, retry } = useApi('/api/checkout/options');
@@ -99,6 +123,7 @@ function CheckoutForm({ options, refresh }) {
   const { reload } = useCart();
   const navigate = useNavigate();
   const action = useAction();
+  const formRef = useRef(null);
   const saved = useApi(user ? '/api/account/addresses' : null);
 
   const [pickedAddress, setPickedAddress] = useState(null);
@@ -114,35 +139,73 @@ function CheckoutForm({ options, refresh }) {
   const method = options.methods.find((m) => m.id === methodId);
 
   const { cart, payment } = options;
+  const isPaypal = payment?.name === 'paypal';
   const canOrder = Boolean(payment) && cart.canCheckout && Boolean(method);
 
+  const showError = (error) =>
+    action.run(async () => {
+      throw error;
+    });
+
+  // After a failed attempt the server may have restored the bag or found that stock changed.
+  function failed(error) {
+    reload();
+    refresh();
+    showError(error);
+  }
+
+  function finish(order, token) {
+    saveOrderToken(order.orderNumber, token);
+    reload(); // the bag was emptied by the server
+    navigate(`/order/${order.orderNumber}`, {
+      replace: true,
+      state: { token, justPlaced: true },
+    });
+  }
+
+  // PayPal could not confirm yet: the order exists, so show it (as pending) instead of an error.
+  function unsure(orderNumber, token) {
+    saveOrderToken(orderNumber, token);
+    reload();
+    navigate(`/order/${orderNumber}`, {
+      replace: true,
+      state: { token, justPlaced: false },
+    });
+  }
+
+  function validate() {
+    const form = new FormData(formRef.current);
+    const fields = {};
+    for (const [name, message] of REQUIRED) {
+      if (!String(form.get(name) ?? '').trim()) fields[name] = message;
+    }
+    if (Object.keys(fields).length === 0) return true;
+    showError(
+      new ApiError(
+        422,
+        'validation_failed',
+        'Check the highlighted fields.',
+        fields,
+      ),
+    );
+    return false;
+  }
+
+  // Simulation only. With PayPal the button starts the order, so Enter in a field does nothing.
   function handleSubmit(event) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const body = {
-      email: form.get('email'),
-      ...Object.fromEntries(
-        ADDRESS_FIELDS.map(([name]) => [name, form.get(name) ?? '']),
-      ),
-      deliveryMethodId: methodId,
-      paymentOutcome: form.get('paymentOutcome') ?? 'approved',
-    };
+    if (isPaypal) return;
 
     action.run(async () => {
       try {
         const { order, accessToken } = await apiSend(
           'POST',
           '/api/checkout/orders',
-          body,
+          readBody(event.currentTarget, methodId),
         );
-        saveOrderToken(order.orderNumber, accessToken);
-        reload(); // the bag was emptied by the server
-        navigate(`/order/${order.orderNumber}`, {
-          replace: true,
-          state: { token: accessToken, justPlaced: true },
-        });
+        finish(order, accessToken);
       } catch (caught) {
-        reload(); // a failed attempt may have restored the bag, or found that stock changed
+        reload();
         refresh();
         throw caught;
       }
@@ -155,6 +218,7 @@ function CheckoutForm({ options, refresh }) {
       <h1 className="mt-4 font-display text-h1 font-light">Checkout</h1>
 
       <form
+        ref={formRef}
         noValidate
         onSubmit={handleSubmit}
         className="mt-12 grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16"
@@ -277,11 +341,27 @@ function CheckoutForm({ options, refresh }) {
           </Section>
 
           <Section id="payment-heading" title="Payment">
-            {payment ? (
+            {!payment ? (
+              <p role="alert" className="text-small text-error">
+                Payments are not available right now, so orders cannot be
+                placed.
+              </p>
+            ) : isPaypal ? (
               <div className="border border-stone p-4">
-                <p className="type-label text-ink">
-                  Development payment simulation
+                <p className="type-label text-ink">Pay with PayPal</p>
+                <p className="mt-2 text-small text-umber">
+                  You confirm the payment in a PayPal window. We never see or
+                  store your card or PayPal details.
                 </p>
+                {payment.sandbox && (
+                  <p className="mt-2 text-small text-umber">
+                    Sandbox mode: test payments only, no real money moves.
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div className="border border-stone p-4">
+                <p className="type-label text-ink">Demo payment (simulated)</p>
                 <p className="mt-2 text-small text-umber">
                   No real payment is taken and no card details are collected.
                   Choose what the test payment should do.
@@ -295,11 +375,6 @@ function CheckoutForm({ options, refresh }) {
                   </Choice>
                 </div>
               </div>
-            ) : (
-              <p role="alert" className="text-small text-error">
-                Payments are not available right now, so orders cannot be
-                placed.
-              </p>
             )}
           </Section>
         </div>
@@ -378,15 +453,35 @@ function CheckoutForm({ options, refresh }) {
             </p>
           )}
 
-          <Button
-            type="submit"
-            fullWidth
-            className="mt-6"
-            loading={action.pending}
-            disabled={!canOrder}
-          >
-            Place order
-          </Button>
+          {isPaypal ? (
+            canOrder && (
+              <div className="mt-6">
+                <PayPalButtons
+                  clientId={payment.clientId}
+                  currency={payment.currency}
+                  validate={validate}
+                  buildBody={() => readBody(formRef.current, methodId)}
+                  onPaid={finish}
+                  onUnsure={unsure}
+                  onFailed={failed}
+                  onCancelled={() => {
+                    reload();
+                    refresh();
+                  }}
+                />
+              </div>
+            )
+          ) : (
+            <Button
+              type="submit"
+              fullWidth
+              className="mt-6"
+              loading={action.pending}
+              disabled={!canOrder}
+            >
+              Place order
+            </Button>
+          )}
         </aside>
       </form>
     </main>

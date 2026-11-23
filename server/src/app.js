@@ -38,7 +38,24 @@ export function createApp({ payments = choosePayments(config) } = {}) {
   // scripts, fonts and images only from our own origin (plus data: images),
   // inline styles allowed for the colour swatches. Loosen it only if the
   // browser console names a blocked directive.
-  app.use(helmet());
+  // Allow PayPal's button script, its window and its requests, but only when PayPal is the provider.
+  const PAYPAL = ['https://*.paypal.com', 'https://*.paypalobjects.com'];
+  app.use(
+    helmet(
+      payments?.name === 'paypal'
+        ? {
+            contentSecurityPolicy: {
+              directives: {
+                'script-src': ["'self'", ...PAYPAL],
+                'frame-src': ["'self'", ...PAYPAL],
+                'connect-src': ["'self'", ...PAYPAL],
+                'img-src': ["'self'", 'data:', ...PAYPAL],
+              },
+            },
+          }
+        : undefined,
+    ),
+  );
 
   // Product photos uploaded from the admin. Public on purpose: they are shop images.
   app.use('/uploads', uploadsStatic());
