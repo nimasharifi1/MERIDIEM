@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 
 import { useAuth } from '@/context/auth';
+import useDialog from '@/lib/useDialog';
 
 // Each later task adds its page here.
 const NAV = [
@@ -33,26 +34,32 @@ const linkClass = ({ isActive }) =>
 /*
   The admin frame: no storefront header or footer. On desktop the sidebar is a
   fixed column; on small screens it is a drawer that closes by itself when the page changes.
-  shortcut: the drawer has no focus trap (the page behind stays tabbable), add one with useDialog if it bothers you.
+
 */
 export default function AdminLayout() {
   const { user, logout } = useAuth();
   const { pathname } = useLocation();
   const [openedOn, setOpenedOn] = useState(null);
   const open = openedOn === pathname;
+  const menuButtonRef = useRef(null);
+  const closeButtonRef = useRef(null);
+  const sidebarRef = useRef(null);
 
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKey = (event) => event.key === 'Escape' && setOpenedOn(null);
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open]);
+  // Escape, focus trap, scroll lock and returning focus, shared with the storefront dialogs.
+  useDialog({
+    open,
+    onClose: () => setOpenedOn(null),
+    panelRef: sidebarRef,
+    initialFocusRef: closeButtonRef,
+    returnFocusRef: menuButtonRef,
+  });
 
   return (
     <div className="min-h-screen bg-ivory text-ink lg:grid lg:grid-cols-[240px_1fr]">
       <header className="flex items-center justify-between border-b border-stone px-4 py-3 lg:hidden">
         <span className="font-display text-h3">Meridiem admin</span>
         <button
+          ref={menuButtonRef}
           type="button"
           aria-label="Open menu"
           aria-expanded={open}
@@ -75,6 +82,7 @@ export default function AdminLayout() {
       )}
 
       <aside
+        ref={sidebarRef}
         id="admin-sidebar"
         className={`fixed inset-y-0 left-0 z-40 flex w-65 flex-col border-r border-stone bg-ivory p-4 transition-[transform,visibility] duration-200 lg:sticky lg:top-0 lg:h-screen lg:w-auto lg:translate-x-0 lg:visible ${
           open ? 'translate-x-0' : 'invisible -translate-x-full'
@@ -83,6 +91,7 @@ export default function AdminLayout() {
         <div className="flex items-center justify-between px-3 py-2">
           <span className="font-display text-h3">Meridiem</span>
           <button
+            ref={closeButtonRef}
             type="button"
             aria-label="Close menu"
             onClick={() => setOpenedOn(null)}

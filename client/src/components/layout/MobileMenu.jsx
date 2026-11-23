@@ -1,65 +1,30 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { X } from 'lucide-react';
 
 import IconButton from '@/components/ui/IconButton';
 import Wordmark from '@/components/layout/Wordmark';
-
-const FOCUSABLE =
-  'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])';
+import useDialog from '@/lib/useDialog';
 
 /*
   Full-screen ivory sheet with large serif links.
   It is always in the DOM so it can animate; `invisible` (visibility: hidden)
   removes it from the tab order and from screen readers while closed.
 
-  While open: Escape closes, the page behind cannot scroll, Tab stays inside
-  the menu, and focus returns to the button that opened it.
+  While open (handled by useDialog): Escape closes, the page behind cannot
+  scroll, Tab stays inside the menu, and focus returns to the button that opened it.
 */
 export default function MobileMenu({ open, onClose, links, triggerRef }) {
   const panelRef = useRef(null);
   const closeRef = useRef(null);
 
-  useEffect(() => {
-    if (!open) return undefined;
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    // Wait one frame so the sheet is visible before it receives focus.
-    const frame = requestAnimationFrame(() => closeRef.current?.focus());
-
-    function handleKeyDown(event) {
-      if (event.key === 'Escape') {
-        onClose();
-        return;
-      }
-      if (event.key !== 'Tab' || !panelRef.current) return;
-
-      const items = panelRef.current.querySelectorAll(FOCUSABLE);
-      if (items.length === 0) return;
-      const first = items[0];
-      const last = items[items.length - 1];
-
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    }
-
-    window.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = previousOverflow;
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-      triggerRef?.current?.focus();
-    };
-  }, [open, onClose, triggerRef]);
+  useDialog({
+    open,
+    onClose,
+    panelRef,
+    initialFocusRef: closeRef,
+    returnFocusRef: triggerRef,
+  });
 
   return (
     <div
@@ -107,11 +72,6 @@ export default function MobileMenu({ open, onClose, links, triggerRef }) {
         </ul>
 
         <ul className="mt-8 flex flex-col gap-4">
-          <li>
-            <Link to="/search" onClick={onClose} className="type-label">
-              Search
-            </Link>
-          </li>
           <li>
             <Link to="/account" onClick={onClose} className="type-label">
               Account

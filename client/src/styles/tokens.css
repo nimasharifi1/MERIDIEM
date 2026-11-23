@@ -23,8 +23,8 @@
   --color-ivory: #f5f1ea; /* page background */
   --color-bone: #e8e1d5; /* image placeholders, subtle panels, hover fills */
   --color-stone: #b8afa0; /* hairlines and borders only, never text */
-  --color-clay: #8c6f5a; /* accent: large text and decorative use only */
-  --color-umber: #6f675d; /* muted text */
+  --color-clay: #7a5f4c; /* accent and primary buttons: 5.2:1 with ivory text */
+  --color-umber: #625a51; /* muted text: 6.0:1 on ivory, 5.2:1 on bone */
   --color-ink: #1a1816; /* primary text, primary buttons, footer */
   --color-error: #a3392b;
   --color-success: #4f6b4a;

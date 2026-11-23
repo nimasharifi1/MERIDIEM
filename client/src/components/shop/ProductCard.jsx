@@ -88,7 +88,7 @@ export default function ProductCard({ product }) {
       </div>
 
       <Link to={`/product/${product.slug}`} className="mt-4 block">
-        <h3 className="font-display text-body">{product.name}</h3>
+        <p className="font-display text-body">{product.name}</p>
         <div className="mt-1 flex items-baseline justify-between gap-4">
           <p className="text-small text-umber">{product.category}</p>
           <p className="type-price flex items-baseline gap-2">
