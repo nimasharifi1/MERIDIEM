@@ -41,6 +41,21 @@ function readDatabasePath() {
   return path.isAbsolute(raw) ? raw : path.resolve(serverRoot, raw);
 }
 
+// PayPal keys are optional. With both set, checkout uses PayPal; "live" (real money) only in production.
+function readPaypal(isProduction) {
+  const clientId = process.env.PAYPAL_CLIENT_ID?.trim() ?? '';
+  const clientSecret = process.env.PAYPAL_CLIENT_SECRET?.trim() ?? '';
+  const env = process.env.PAYPAL_ENV?.trim() || 'sandbox';
+  if (!clientId && !clientSecret) return null;
+  if (!clientId || !clientSecret)
+    fail('PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET must be set together.');
+  if (env !== 'sandbox' && env !== 'live')
+    fail(`PAYPAL_ENV must be "sandbox" or "live" (got "${env}").`);
+  if (env === 'live' && !isProduction)
+    fail('PAYPAL_ENV=live is only allowed when NODE_ENV=production.');
+  return { clientId, clientSecret, env };
+}
+
 const nodeEnv = process.env.NODE_ENV ?? 'development';
 
 const config = Object.freeze({
@@ -48,6 +63,7 @@ const config = Object.freeze({
   isProduction: nodeEnv === 'production',
   port: readPort(),
   trustProxy: readTrustProxy(),
+  paypal: readPaypal(nodeEnv === 'production'),
   databasePath: readDatabasePath(),
   // The built storefront (npm run build). Express serves it in production only.
   clientDist: path.resolve(serverRoot, '../client/dist'),

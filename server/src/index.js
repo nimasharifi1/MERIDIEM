@@ -2,6 +2,8 @@ import config from './config.js';
 import db from './db/index.js';
 import { runMigrations } from './db/migrate.js';
 import { deleteExpiredSessions } from './services/sessions.js';
+import { choosePayments } from './services/payments/index.js';
+import { expireStale } from './services/checkout.js';
 import { createApp } from './app.js';
 
 // Bring the database up to date before accepting requests.
@@ -13,7 +15,14 @@ applied.forEach((name) => console.log(`Applied migration ${name}`));
 // shortcut: runs at startup only; add a daily timer if the server stays up for weeks.
 deleteExpiredSessions(db);
 
-const app = createApp();
+const payments = choosePayments(config);
+const app = createApp({ payments });
+
+// Checkouts nobody finished keep their stock reserved; this releases (or confirms) them.
+const sweep = () =>
+  expireStale(db, payments).catch((error) => console.error('[sweep]', error));
+sweep();
+setInterval(sweep, 5 * 60_000).unref();
 
 const server = app.listen(config.port, () => {
   console.log(

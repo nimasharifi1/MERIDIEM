@@ -27,3 +27,6 @@ export const placeOrderBody = z.object({
 export const orderParam = z.object({
   orderNumber: z.string().trim().toUpperCase().max(20),
 });
+
+// Guests prove they own an order with the token they got when placing it.
+export const paymentBody = z.object({ token: z.string().max(100).optional() });

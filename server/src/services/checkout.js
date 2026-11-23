@@ -43,8 +43,18 @@ export function checkoutOptions(db, cartId, provider) {
   return {
     cart,
     methods,
+    // clientId is PayPal's PUBLIC id (the browser needs it for the button); the secret never leaves the server.
     payment: provider
-      ? { name: provider.name, isSimulation: provider.isSimulation }
+      ? {
+          name: provider.name,
+          isSimulation: provider.isSimulation,
+          // Only PayPal has these; the simulation's answer stays exactly {name, isSimulation}.
+          ...(provider.clientId && {
+            clientId: provider.clientId,
+            currency: provider.currency,
+            sandbox: provider.sandbox,
+          }),
+        }
       : null,
   };
 }
@@ -195,25 +205,39 @@ function reserve(db, { cartId, userId, input, method, token, provider }) {
   })();
 }
 
-// Step 3a: the payment went through.
+// The payment went through. The order is only moved on if it is still pending; if
+// it is not (released meanwhile), the money is recorded and a person must look.
 function settle(db, orderId, reference) {
   db.transaction(() => {
+    const moved = db
+      .prepare(
+        "UPDATE orders SET status = 'paid', payment_status = 'paid' WHERE id = ? AND status = 'pending'",
+      )
+      .run(orderId).changes;
+    if (!moved)
+      console.error(
+        `[payment] order id ${orderId} was paid but is no longer pending: needs manual review`,
+      );
     db.prepare(
-      "UPDATE payments SET status = 'succeeded', provider_ref = ? WHERE order_id = ?",
+      "UPDATE payments SET status = 'succeeded', provider_ref = COALESCE(?, provider_ref) WHERE order_id = ?",
     ).run(reference, orderId);
-    db.prepare(
-      "UPDATE orders SET status = 'paid', payment_status = 'paid' WHERE id = ?",
-    ).run(orderId);
   })();
 }
 
-// Step 3b: the payment failed. Undo the reservation (stock, bag, discount use) and
+// The payment failed or was abandoned. Undo the reservation (stock, bag, discount use) and
 // keep the order on record as cancelled, so the customer can simply try again.
+// Does nothing (returns false) unless the order is still pending, so it can never give stock back twice.
+// cartId may be null (the cleanup job has no bag to refill).
 function release(db, order, cartId) {
-  db.transaction(() => {
-    const cartExists = db
-      .prepare('SELECT 1 FROM carts WHERE id = ?')
-      .get(cartId);
+  return db.transaction(() => {
+    const current = db
+      .prepare('SELECT status FROM orders WHERE id = ?')
+      .get(order.id);
+    if (current?.status !== 'pending') return false;
+
+    const cartExists =
+      cartId != null &&
+      db.prepare('SELECT 1 FROM carts WHERE id = ?').get(cartId);
     const giveBack = db.prepare(
       'UPDATE product_variants SET stock = stock + ? WHERE id = ?',
     );
@@ -243,14 +267,31 @@ function release(db, order, cartId) {
     db.prepare(
       "UPDATE orders SET status = 'cancelled', payment_status = 'failed' WHERE id = ?",
     ).run(order.id);
+    return true;
   })();
 }
 
+// The same shape reserve() returns, rebuilt from the database (for steps after the order exists).
+function loadReserved(db, orderId) {
+  return {
+    id: orderId,
+    discountCode: db
+      .prepare('SELECT discount_code AS code FROM orders WHERE id = ?')
+      .get(orderId).code,
+    items: db
+      .prepare(
+        'SELECT variant_id AS variantId, quantity FROM order_items WHERE order_id = ? AND variant_id IS NOT NULL',
+      )
+      .all(orderId),
+  };
+}
+
 /*
-  Returns { order, accessToken }, or throws:
-    422 for a bag/validation problem, 402 payment_failed, 503 no payment provider.
-  shortcut: if the server dies between charging and settle(), the order stays
-  "pending" with stock taken; a real provider needs webhooks to reconcile that.
+  Returns { order, accessToken } (and `payment: { provider, reference }` for a provider that
+  needs the customer to approve first, such as PayPal), or throws:
+    422 for a bag/validation problem, 402 payment_failed, 502 payment_unavailable, 503 no payment provider.
+  Direct providers (the simulation) charge here. Two-step providers return a pending order;
+  the customer approves, then capturePayment() finishes it.
 */
 export async function placeOrder(db, provider, { cartId, userId, input }) {
   if (!provider)
@@ -272,6 +313,33 @@ export async function placeOrder(db, provider, { cartId, userId, input }) {
 
   const token = randomBytes(24).toString('base64url');
   const order = reserve(db, { cartId, userId, input, method, token, provider });
+
+  if (provider.createPayment) {
+    let reference;
+    try {
+      ({ reference } = await provider.createPayment({
+        orderNumber: order.orderNumber,
+        amountCents: order.totalCents,
+      }));
+      db.prepare('UPDATE payments SET provider_ref = ? WHERE order_id = ?').run(
+        reference,
+        order.id,
+      );
+    } catch (error) {
+      console.error('[payment]', error);
+      release(db, order, cartId);
+      throw new HttpError(
+        502,
+        'payment_unavailable',
+        'Payment is temporarily unavailable. Please try again in a moment.',
+      );
+    }
+    return {
+      order: getOrderFor(db, order.orderNumber, { token }),
+      accessToken: token,
+      payment: { provider: provider.name, reference },
+    };
+  }
 
   let payment;
   try {
@@ -302,4 +370,140 @@ export async function placeOrder(db, provider, { cartId, userId, input }) {
     order: getOrderFor(db, order.orderNumber, { token }),
     accessToken: token,
   };
+}
+
+/* ---------- finishing a two-step payment ---------- */
+
+// Who may act on an order (its owner, or the holder of its token), plus the facts we need.
+// Anyone else gets the same 404 as for a number that does not exist.
+function ownedRow(db, orderNumber, who) {
+  if (!getOrderFor(db, orderNumber, who))
+    throw new HttpError(404, 'not_found', 'Order not found.');
+  return db
+    .prepare(
+      `SELECT o.id, o.status, o.total_cents AS totalCents, p.provider_ref AS ref
+       FROM orders o JOIN payments p ON p.order_id = o.id WHERE o.order_number = ?`,
+    )
+    .get(orderNumber);
+}
+
+// The customer approved in PayPal: take the money, verify it, and mark the order paid.
+// Calling it again for a paid order just returns the order (safe against double clicks).
+export async function capturePayment(
+  db,
+  provider,
+  { orderNumber, who, cartId },
+) {
+  if (!provider?.capture)
+    throw new HttpError(
+      503,
+      'payments_unavailable',
+      'Payments are not available right now.',
+    );
+
+  const row = ownedRow(db, orderNumber, who);
+  if (row.status === 'paid')
+    return { order: getOrderFor(db, orderNumber, who) };
+  if (row.status !== 'pending' || !row.ref)
+    throw new HttpError(
+      409,
+      'not_payable',
+      'This order can no longer be paid.',
+    );
+
+  let result;
+  try {
+    result = await provider.capture({ reference: row.ref });
+  } catch (error) {
+    console.error('[payment]', error);
+    // We cannot tell whether the money moved, so NOTHING is released: the cleanup job asks the provider later.
+    throw new HttpError(
+      502,
+      'payment_unconfirmed',
+      'We could not confirm your payment yet. Please do not pay again; check your order in a few minutes.',
+    );
+  }
+
+  if (result.status === 'pending') {
+    throw new HttpError(
+      409,
+      'payment_pending',
+      'Your payment is still being processed. We will confirm your order once it clears.',
+    );
+  }
+  if (result.status !== 'succeeded') {
+    release(db, loadReserved(db, row.id), cartId);
+    throw new HttpError(
+      402,
+      'payment_failed',
+      result.message ?? 'The payment was not accepted.',
+    );
+  }
+  if (result.amountCents !== row.totalCents) {
+    console.error(
+      `[payment] ${orderNumber}: captured ${result.amountCents}, expected ${row.totalCents}`,
+    );
+    throw new HttpError(
+      502,
+      'payment_mismatch',
+      'Your payment does not match the order total. Please contact us with your order number.',
+    );
+  }
+
+  settle(db, row.id, result.reference);
+  return { order: getOrderFor(db, orderNumber, who) };
+}
+
+// The customer closed or cancelled the PayPal window: give everything back and refill the bag.
+export function cancelPayment(db, { orderNumber, who, cartId }) {
+  const row = ownedRow(db, orderNumber, who);
+  if (row.status === 'pending') release(db, loadReserved(db, row.id), cartId);
+  else if (row.status !== 'cancelled')
+    throw new HttpError(
+      409,
+      'not_cancellable',
+      'This order has already been paid.',
+    );
+}
+
+/*
+  Cleanup for checkouts nobody finished (a closed tab keeps stock reserved forever otherwise).
+  For each pending order older than `minutes`, ask the provider what happened:
+    paid with the right amount → confirm it; unpaid → release the stock;
+    still pending at the provider, or a wrong amount → leave it for a person.
+  shortcut: polling, no webhooks; add PayPal webhooks when the site has a public URL.
+*/
+export async function expireStale(db, provider, minutes = 30) {
+  const result = { released: 0, settled: 0 };
+  if (!provider) return result;
+
+  const cutoff = new Date(Date.now() - minutes * 60_000).toISOString();
+  const stale = db
+    .prepare(
+      `SELECT o.id, o.total_cents AS totalCents, p.provider_ref AS ref
+       FROM orders o JOIN payments p ON p.order_id = o.id
+       WHERE o.status = 'pending' AND p.status = 'pending' AND o.created_at < ?`,
+    )
+    .all(cutoff);
+
+  for (const row of stale) {
+    try {
+      const seen =
+        row.ref && provider.lookup
+          ? await provider.lookup(row.ref)
+          : { status: 'unpaid' };
+      if (seen.status === 'paid' && seen.amountCents === row.totalCents) {
+        settle(db, row.id, seen.reference);
+        result.settled++;
+      } else if (
+        seen.status === 'unpaid' &&
+        release(db, loadReserved(db, row.id), null)
+      ) {
+        result.released++;
+      }
+    } catch (error) {
+      console.error('[sweep]', error); // try again on the next run
+    }
+  }
+  return result;
 }

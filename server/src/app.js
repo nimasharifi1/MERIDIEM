@@ -17,7 +17,7 @@ import { createAdminRouter } from './routes/admin.js';
 import { createAuth } from './middleware/auth.js';
 import { csrfGuard } from './middleware/csrf.js';
 import { notFound, errorHandler } from './middleware/errors.js';
-import { simulatedPayments } from './services/payments/simulated.js';
+import { choosePayments } from './services/payments/index.js';
 import { uploadsStatic } from './services/uploads.js';
 
 // Personal data must never be stored by a browser cache or a shared proxy.
@@ -26,18 +26,13 @@ const noStore = (req, res, next) => {
   next();
 };
 
-export function createApp() {
+export function createApp({ payments = choosePayments(config) } = {}) {
   const app = express();
   const auth = createAuth(db);
 
   // Behind a host's proxy, req.ip would be the proxy's address and every
   // visitor would share one rate-limit bucket. 0 (the default) trusts no proxy.
   app.set('trust proxy', config.trustProxy);
-
-  // The only payment provider that exists is a development simulation, so in
-  // production there is none: checkout answers "payments unavailable" until a
-  // real provider is integrated and tested.
-  const payments = config.isProduction ? null : simulatedPayments;
 
   // Security headers. Helmet's default Content-Security-Policy fits this app:
   // scripts, fonts and images only from our own origin (plus data: images),
