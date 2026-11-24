@@ -1,15 +1,24 @@
-import Button from '@/components/ui/Button';
+import { Link } from 'react-router-dom';
 
-// shortcut: checkout is built in Phase 5 Task 5. This one file becomes a real link then.
+import Button from '@/components/ui/Button';
+import { useCart } from '@/context/cart';
+
+// A real link to checkout, disabled while the bag is empty or a line has a stock problem.
+// (The drawer closes by itself when the page changes.)
 export default function CheckoutButton() {
-  return (
-    <div>
+  const { cart } = useCart();
+
+  if (!cart?.canCheckout) {
+    return (
       <Button fullWidth disabled>
         Checkout
       </Button>
-      <p className="mt-3 text-small text-umber">
-        Checkout is connected in a later step of the build.
-      </p>
-    </div>
+    );
+  }
+
+  return (
+    <Button as={Link} to="/checkout" fullWidth>
+      Checkout
+    </Button>
   );
 }
