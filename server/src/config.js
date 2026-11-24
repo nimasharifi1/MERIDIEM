@@ -66,6 +66,8 @@ const config = Object.freeze({
   paypal: readPaypal(nodeEnv === 'production'),
   // Demo switch: keeps the labelled payment simulation on in production. No money ever moves.
   simulatePayments: process.env.ALLOW_PAYMENT_SIMULATION === 'true',
+  // Demo hosting with a throwaway disk: load the sample catalog at start-up (safe to repeat).
+  seedDemoData: process.env.SEED_DEMO_DATA === 'true',
   databasePath: readDatabasePath(),
   // The built storefront (npm run build). Express serves it in production only.
   clientDist: path.resolve(serverRoot, '../client/dist'),

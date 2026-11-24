@@ -123,6 +123,7 @@ const ITEMS = [
 export default function Faq() {
   return (
     <ContentPage
+      sample
       eyebrow="Help"
       title="Frequently asked questions"
       intro="The quick answers. If yours is not here, write to us."

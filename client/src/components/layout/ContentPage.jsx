@@ -6,6 +6,7 @@ export default function ContentPage({
   title,
   intro,
   updated,
+  sample,
   children,
 }) {
   useDocumentTitle(title);
@@ -19,6 +20,12 @@ export default function ContentPage({
       )}
       {updated && (
         <p className="mt-3 text-small text-umber">Last updated {updated}</p>
+      )}
+      {sample && (
+        <p className="mt-3 text-small text-umber">
+          Sample page: it shows how this would read for a real store. Nothing
+          here is a promise.
+        </p>
       )}
       <div className="mt-12 max-w-[68ch]">{children}</div>
     </main>

@@ -2,7 +2,6 @@ import { TextArea } from '@/components/admin/fields';
 import ContentPage from '@/components/layout/ContentPage';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
-import { CONTACT_EMAIL } from '@/config';
 import { apiSend } from '@/lib/api';
 import useAction from '@/lib/useAction';
 
@@ -26,17 +25,18 @@ export default function Contact() {
     <ContentPage
       eyebrow="Help"
       title="Contact"
-      intro="Questions about fit, fabric, an order or a return? Write to us and we will answer as soon as we can, usually within one working day."
+      intro="This form is a demo: your message is saved in the demo's database, but nobody will reply and no email is sent. Please use made-up details."
     >
       <div className="grid gap-12 lg:grid-cols-5">
         <div className="lg:col-span-3">
           {action.done ? (
             <div role="status">
               <p className="font-display text-h3">
-                Thank you. Your message is with us.
+                Thank you. Your message was saved.
               </p>
               <p className="mt-3 text-body text-umber">
-                We will reply to the email address you gave.
+                Nothing was emailed. Messages in this demo are stored for the
+                site&apos;s owner to see.
               </p>
             </div>
           ) : (
@@ -90,17 +90,11 @@ export default function Contact() {
           )}
         </div>
 
-        <aside aria-label="Other ways to reach us" className="lg:col-span-2">
-          <h2 className="type-label text-umber">Email</h2>
-          <p className="mt-3 text-body">
-            <a href={`mailto:${CONTACT_EMAIL}`} className="link-draw">
-              {CONTACT_EMAIL}
-            </a>
-          </p>
-          <h2 className="type-label mt-8 text-umber">About an order</h2>
+        <aside aria-label="About this form" className="lg:col-span-2">
+          <h2 className="type-label text-umber">Demo</h2>
           <p className="mt-3 text-body text-umber">
-            Please include your order number (it looks like MER-ABCD2345) and
-            the email address used at checkout.
+            Meridiem is a fictional store, so there is no inbox behind this form
+            and no support team.
           </p>
         </aside>
       </div>

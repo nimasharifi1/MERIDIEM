@@ -13,6 +13,7 @@ export default function Shipping() {
     <ContentPage
       eyebrow="Help"
       title="Shipping and delivery"
+      sample
       intro="Two delivery options, with the price and an estimated time shown at checkout before you pay."
     >
       <Block title="Delivery options">

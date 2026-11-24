@@ -8,6 +8,7 @@ export default function Returns() {
     <ContentPage
       eyebrow="Help"
       title="Returns and refunds"
+      sample
       intro="If something is not right, return it within 30 days of delivery for a refund."
     >
       <Block title="What can be returned">
