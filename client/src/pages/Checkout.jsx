@@ -364,6 +364,7 @@ function CheckoutForm({ options, refresh }) {
                 <p className="type-label text-ink">Demo payment (simulated)</p>
                 <p className="mt-2 text-small text-umber">
                   No real payment is taken and no card details are collected.
+                  This is a demo store, so please use made-up personal details.
                   Choose what the test payment should do.
                 </p>
                 <div className="mt-4 flex flex-col gap-3">

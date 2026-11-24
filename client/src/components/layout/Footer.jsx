@@ -64,7 +64,10 @@ export default function Footer() {
         </div>
 
         <div className="mt-16 flex flex-col gap-2 border-t border-ivory/20 pt-8 text-small text-ivory/70 md:flex-row md:justify-between">
-          <p>© {new Date().getFullYear()} Meridiem. All rights reserved.</p>
+          <p>
+            © {new Date().getFullYear()} Meridiem, a fictional brand made for a
+            portfolio.
+          </p>
           <p>Prices in US dollars.</p>
         </div>
       </div>

@@ -1,96 +1,74 @@
 import { Link } from 'react-router-dom';
 
-import ContentPage, { Block } from '@/components/layout/ContentPage';
-import { CONTACT_EMAIL } from '@/config';
+import ContentPage, { Block, List } from '@/components/layout/ContentPage';
 
 export default function Terms() {
   return (
     <ContentPage
       eyebrow="Meridiem"
-      title="Terms and conditions"
-      updated="November 23, 2026"
-      intro="These terms apply when you browse this site or place an order with Meridiem."
+      title="Terms of use"
+      updated="November 24, 2026"
+      intro="Meridiem is a fictional store made as a portfolio project. These terms explain what that means for anyone using it."
     >
-      <Block title="Orders">
+      <Block title="Nothing here is for sale">
         <p>
-          When you place an order you are asking to buy the items in it. Your
-          order is confirmed when you see the confirmation page with an order
-          number. We may cancel an order if an item turns out to be unavailable,
-          or if a price was shown by mistake. If we do, we will tell you and
-          refund anything you paid.
+          No order is fulfilled, nothing is shipped, and no payment is taken.
+          Checkout runs a simulated payment, so no money moves and no card
+          details are collected. Products, prices, discount codes and stock
+          exist to show how a store works.
         </p>
       </Block>
 
-      <Block title="Prices and availability">
+      <Block title="Sample pages">
         <p>
-          Prices are shown in US dollars and can change at any time, but the
-          price you saw when you placed your order is the price you pay. Stock
-          is limited, and items can sell out. Delivery costs are shown at
-          checkout. Duties and local taxes are not added at checkout.
-        </p>
-      </Block>
-
-      <Block title="Payment">
-        <p>
-          Checkout currently runs in a test mode that simulates a payment. No
-          money is taken and no card details are collected. Real payment terms
-          will be added here when payment is connected.
-        </p>
-      </Block>
-
-      <Block title="Discount codes">
-        <p>
-          One code can be used per order. A code can have a minimum spend, a
-          start and end date and a limited number of uses, and it cannot be
-          exchanged for money. We may withdraw a code at any time. A code that
-          has not been used on an order is then no longer valid.
-        </p>
-      </Block>
-
-      <Block title="Delivery and returns">
-        <p>
-          Delivery is described on the{' '}
+          The{' '}
           <Link to="/shipping" className="link-draw text-ink">
-            shipping page
-          </Link>{' '}
-          and returns and refunds on the{' '}
-          <Link to="/returns" className="link-draw text-ink">
-            returns page
+            shipping
           </Link>
-          . Both form part of these terms.
+          ,{' '}
+          <Link to="/returns" className="link-draw text-ink">
+            returns
+          </Link>{' '}
+          and FAQ pages show how those pages would read for a real store. They
+          are not promises. There is no delivery and nothing to return.
         </p>
       </Block>
 
-      <Block title="Your account">
+      <Block title="Using the demo">
         <p>
-          You are responsible for keeping your password private and for what
-          happens under your account. Tell us at {CONTACT_EMAIL} if you think
-          someone else has used it.
+          You are welcome to browse, create a test account and place test
+          orders. Please:
+        </p>
+        <List>
+          <li>use made-up personal details (see the privacy page);</li>
+          <li>do not try to break, overload or attack the site;</li>
+          <li>
+            do not post anything unlawful or offensive in the contact form.
+          </li>
+        </List>
+      </Block>
+
+      <Block title="Test data">
+        <p>
+          Accounts, orders, messages and everything else you create may be
+          changed or deleted at any time, without notice.
         </p>
       </Block>
 
-      <Block title="Our content">
+      <Block title="The brand and the work">
         <p>
-          The text, photographs, designs and logo on this site belong to
-          Meridiem. You may view them for your own use, but you may not copy or
-          reuse them without our written permission.
+          Meridiem is an invented brand, and any resemblance to a real company
+          is a coincidence. The design, text and code are portfolio work.
+          Photographs and images are used for demonstration only. Please do not
+          reuse them as your own.
         </p>
       </Block>
 
-      <Block title="Our responsibility">
+      <Block title="No guarantees">
         <p>
-          We take care to describe our products accurately, but colors can look
-          different on different screens. To the extent the law allows, we are
-          not liable for indirect or consequential losses. Nothing in these
-          terms limits rights you have by law as a consumer.
-        </p>
-      </Block>
-
-      <Block title="Changes and questions">
-        <p>
-          We may update these terms, and will change the date at the top when we
-          do. Orders are governed by the terms in force when they were placed.
-          Questions? Write to {CONTACT_EMAIL}.
+          The demo is provided as it is. It can be slow, wrong, reset or taken
+          offline at any time, and its owner is not responsible for anything
+          lost or caused by using it.
         </p>
       </Block>
     </ContentPage>

@@ -1,98 +1,89 @@
-import { Link } from 'react-router-dom';
-
 import ContentPage, { Block, List } from '@/components/layout/ContentPage';
-import { CONTACT_EMAIL } from '@/config';
 
 export default function Privacy() {
   return (
     <ContentPage
       eyebrow="Meridiem"
-      title="Privacy policy"
-      updated="November 23, 2026"
-      intro="This page explains what personal information Meridiem keeps, why, and what you can ask us to do with it."
+      title="Privacy"
+      updated="November 24, 2026"
+      intro="Meridiem is a fictional store built as a portfolio project. This page says plainly what the demo stores and who can see it."
     >
-      <Block title="What we keep">
+      <Block title="Please use made-up details">
+        <p>
+          Nothing here is a real shop, so there is no reason to give real
+          personal information. Use an invented name, address and email address,
+          and do not reuse a password from anywhere else.
+        </p>
+      </Block>
+
+      <Block title="What the demo stores">
+        <p>
+          To make the shop work, the demo keeps whatever you enter in its
+          database:
+        </p>
         <List>
           <li>
-            <span className="text-ink">Your account:</span> your name, your
-            email address and your password. The password is never stored as
-            text, only as a one-way scrambled value that we cannot read back.
+            <span className="text-ink">An account:</span> name, email address
+            and a password. The password is stored only as a one-way scrambled
+            value, never as text.
           </li>
           <li>
-            <span className="text-ink">Addresses:</span> the delivery addresses
-            you choose to save in your account.
+            <span className="text-ink">Saved addresses</span> you add to an
+            account.
           </li>
           <li>
-            <span className="text-ink">Orders:</span> what you ordered, the
-            delivery address and email used, the amounts, the discount code
-            used, and whether the payment succeeded. We keep order records for
-            as long as we need them for accounting and legal reasons.
+            <span className="text-ink">Test orders:</span> the items, the
+            address and email you typed, the amounts, and the result of the
+            simulated payment.
           </li>
           <li>
             <span className="text-ink">Your bag and wishlist.</span>
           </li>
           <li>
-            <span className="text-ink">Messages you send us</span> through the
-            contact form: your name, email and message.
-          </li>
-          <li>
-            <span className="text-ink">The newsletter:</span> your email
-            address, if you subscribe.
+            <span className="text-ink">
+              Contact messages and newsletter sign-ups:
+            </span>{' '}
+            the name, email and message you type. Nothing is sent out: no emails
+            go to anyone, and the newsletter does not exist.
           </li>
         </List>
       </Block>
 
-      <Block title="What we do not keep">
+      <Block title="What it does not do">
         <p>
-          We never collect or store card numbers or other payment card details.
-          We do not use advertising or analytics trackers on this site, and we
-          do not sell your information.
+          No real payment is taken and no card details are collected or stored.
+          There are no advertising or analytics trackers, and your information
+          is not sold or passed to other companies.
         </p>
       </Block>
 
       <Block title="Cookies">
-        <p>
-          We use only the cookies the shop needs to work. They are not used to
-          follow you around the web.
-        </p>
+        <p>Only two, both needed for the shop to work:</p>
         <List>
           <li>
-            <span className="text-ink">Sign-in cookie</span> (meridiem_sid):
-            keeps you signed in for up to 14 days or until you sign out.
+            <span className="text-ink">meridiem_sid</span> keeps you signed in
+            for up to 14 days or until you sign out.
           </li>
           <li>
-            <span className="text-ink">Bag cookie</span> (meridiem_cart):
-            remembers your bag if you are not signed in, for up to 30 days.
+            <span className="text-ink">meridiem_cart</span> remembers your bag
+            if you are not signed in, for up to 30 days.
           </li>
         </List>
       </Block>
 
-      <Block title="Who sees your information">
+      <Block title="Who can see it">
         <p>
-          Right now your information stays within this shop. We do not pass it
-          to other companies. If we later add services such as a payment
-          provider, a delivery carrier or an email service, we will share only
-          what they need to do their job, and update this page first.
+          The site&apos;s owner can see everything stored in the demo, including
+          test orders and messages. The company hosting the site stores the data
+          on its servers.
         </p>
       </Block>
 
-      <Block title="Your choices">
+      <Block title="Removal">
         <p>
-          You can change your name, password and saved addresses in your{' '}
-          <Link to="/account" className="link-draw text-ink">
-            account
-          </Link>
-          . You can ask us to show you the information we hold about you,
-          correct it, delete it, or remove you from the newsletter by writing to{' '}
-          {CONTACT_EMAIL}. We may need to keep order records that the law
-          requires us to keep.
-        </p>
-      </Block>
-
-      <Block title="Changes">
-        <p>
-          If we change this policy we will update the date at the top of this
-          page.
+          The demo&apos;s data can be reset or deleted at any time without
+          notice. If you entered something you want removed, ask the site&apos;s
+          owner through the portfolio where you found this link.
         </p>
       </Block>
     </ContentPage>
