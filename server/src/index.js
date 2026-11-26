@@ -6,13 +6,25 @@ import { deleteExpiredSessions } from './services/sessions.js';
 import { choosePayments } from './services/payments/index.js';
 import { expireStale } from './services/checkout.js';
 import { createApp } from './app.js';
+import { ensureAdmin } from './services/users.js';
 import { linkProductImages } from './db/link-product-images.js';
 
 // Bring the database up to date before accepting requests.
 // This is idempotent: with nothing new to apply, it does nothing.
 const applied = runMigrations(db);
 applied.forEach((name) => console.log(`Applied migration ${name}`));
+if (config.bootstrapAdmin) {
+  const result = await ensureAdmin(
+    db,
+    {
+      email: config.adminEmail,
+      password: config.adminPassword,
+    },
+    { resetPassword: config.adminResetPassword },
+  );
 
+  console.log(`Admin bootstrap: ${result}`);
+}
 // Seeding only adds what is missing, so repeating it on every start is harmless.
 if (config.seedDemoData) {
   seedCatalog(db);

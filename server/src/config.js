@@ -59,6 +59,10 @@ function readPaypal(isProduction) {
 const nodeEnv = process.env.NODE_ENV ?? 'development';
 
 const config = Object.freeze({
+  bootstrapAdmin: process.env.BOOTSTRAP_ADMIN === 'true',
+  adminEmail: process.env.ADMIN_EMAIL?.trim() ?? '',
+  adminPassword: process.env.ADMIN_PASSWORD ?? '',
+  adminResetPassword: process.env.ADMIN_RESET_PASSWORD === 'true',
   nodeEnv,
   isProduction: nodeEnv === 'production',
   port: readPort(),
