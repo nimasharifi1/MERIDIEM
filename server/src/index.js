@@ -6,6 +6,7 @@ import { deleteExpiredSessions } from './services/sessions.js';
 import { choosePayments } from './services/payments/index.js';
 import { expireStale } from './services/checkout.js';
 import { createApp } from './app.js';
+import { linkProductImages } from './db/link-product-images.js';
 
 // Bring the database up to date before accepting requests.
 // This is idempotent: with nothing new to apply, it does nothing.
@@ -17,7 +18,9 @@ if (config.seedDemoData) {
   seedCatalog(db);
   console.log('Sample catalog loaded');
 }
-
+if (config.isProduction) {
+  linkProductImages(db);
+}
 // Expired sessions are already ignored; this only keeps the table small.
 // shortcut: runs at startup only; add a daily timer if the server stays up for weeks.
 deleteExpiredSessions(db);
