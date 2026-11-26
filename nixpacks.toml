@@ -1,2 +1,5 @@
 [phases.setup]
-nixPkgs = ["nodejs_24", "python3", "gcc", "gnumake"]
+nixPkgs = ["nodejs_22", "python3", "gcc", "gnumake"]
+
+[variables]
+NIXPACKS_NODE_VERSION = "22.19.0"
