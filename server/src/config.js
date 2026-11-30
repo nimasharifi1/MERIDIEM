@@ -70,6 +70,11 @@ const config = Object.freeze({
   paypal: readPaypal(nodeEnv === 'production'),
   // Demo switch: keeps the labelled payment simulation on in production. No money ever moves.
   simulatePayments: process.env.ALLOW_PAYMENT_SIMULATION === 'true',
+  // Website addresses (comma separated, e.g. https://meridiem.vercel.app) allowed to call this API from a browser.
+  allowedOrigins: (process.env.ALLOWED_ORIGINS ?? '')
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/$/, ''))
+    .filter(Boolean),
   // Demo hosting with a throwaway disk: load the sample catalog at start-up (safe to repeat).
   seedDemoData: process.env.SEED_DEMO_DATA === 'true',
   databasePath: readDatabasePath(),

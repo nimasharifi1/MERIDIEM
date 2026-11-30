@@ -15,7 +15,7 @@ import { createOrdersRouter } from './routes/orders.js';
 import { createPublicRouter } from './routes/public.js';
 import { createAdminRouter } from './routes/admin.js';
 import { createAuth } from './middleware/auth.js';
-import { csrfGuard } from './middleware/csrf.js';
+import { csrfGuardFor } from './middleware/csrf.js';
 import { notFound, errorHandler } from './middleware/errors.js';
 import { choosePayments } from './services/payments/index.js';
 import { uploadsStatic } from './services/uploads.js';
@@ -65,7 +65,7 @@ export function createApp({ payments = choosePayments(config) } = {}) {
 
   // Every request that changes something needs our custom header (CSRF defense),
   // then the session cookie is turned into req.user (or null).
-  app.use(csrfGuard);
+  app.use(csrfGuardFor(config.allowedOrigins));
   app.use(auth.loadUser);
 
   app.use(

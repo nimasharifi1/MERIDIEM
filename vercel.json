@@ -12,16 +12,13 @@
   },
   "rewrites": [
     {
-      "source": "/api/(.*)",
-      "destination": {
-        "service": "server"
-      }
+      "source": "/api/:path*",
+      "destination": "https://meridiem.ethiodeploy.app/api/:path*"
     },
     {
-      "source": "/(.*)",
-      "destination": {
-        "service": "client"
-      }
-    }
+      "source": "/uploads/:path*",
+      "destination": "https://meridiem.ethiodeploy.app/uploads/:path*"
+    },
+    { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
