@@ -16,7 +16,7 @@ import Collection from '@/pages/Collection';
 import Auth from '@/pages/Auth';
 import Account from '@/pages/Account';
 import About from '@/pages/About';
-import Contact from '@/pages/Contact';
+// import Contact from '@/pages/Contact';
 import Faq from '@/pages/Faq';
 import Shipping from '@/pages/Shipping';
 import Returns from '@/pages/Returns';
@@ -66,7 +66,7 @@ export default function App() {
 
             {/* Text pages (linked from the footer). */}
             <Route path="/about" element={<About />} />
-            <Route path="/contact" element={<Contact />} />
+            {/* <Route path="/contact" element={<Contact />} /> */}
             <Route path="/faq" element={<Faq />} />
             <Route path="/shipping" element={<Shipping />} />
             <Route path="/returns" element={<Returns />} />

@@ -17,7 +17,7 @@ const groups = [
       { label: 'FAQ', to: '/faq' },
       { label: 'Shipping', to: '/shipping' },
       { label: 'Returns', to: '/returns' },
-      { label: 'Contact', to: '/contact' },
+      // { label: 'Contact', to: '/contact' },
     ],
   },
   {
